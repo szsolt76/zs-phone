@@ -1,0 +1,103 @@
+package hu.zsphone.dialer.data
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone as P
+import androidx.core.content.ContextCompat
+
+data class CallLogEntry(
+    val id: Long,
+    val number: String,
+    val name: String?,
+    val type: Int,
+    val date: Long,
+    val duration: Long,
+)
+
+data class Contact(
+    val id: Long,
+    val name: String,
+    val numbers: List<String>,
+)
+
+fun normalizeNumber(n: String): String = n.filter { it.isDigit() || it == '+' }
+
+private fun Context.has(permission: String) =
+    ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+object CallLogRepository {
+    fun load(context: Context, limit: Int = 500): List<CallLogEntry> {
+        if (!context.has(Manifest.permission.READ_CALL_LOG)) return emptyList()
+        val out = ArrayList<CallLogEntry>()
+        context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(
+                CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
+                CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION,
+            ),
+            null, null, "${CallLog.Calls.DATE} DESC",
+        )?.use { c ->
+            val iId = c.getColumnIndexOrThrow(CallLog.Calls._ID)
+            val iNum = c.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
+            val iName = c.getColumnIndexOrThrow(CallLog.Calls.CACHED_NAME)
+            val iType = c.getColumnIndexOrThrow(CallLog.Calls.TYPE)
+            val iDate = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
+            val iDur = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
+            while (c.moveToNext() && out.size < limit) {
+                out += CallLogEntry(
+                    id = c.getLong(iId),
+                    number = c.getString(iNum).orEmpty(),
+                    name = c.getString(iName)?.takeIf { it.isNotBlank() },
+                    type = c.getInt(iType),
+                    date = c.getLong(iDate),
+                    duration = c.getLong(iDur),
+                )
+            }
+        }
+        return out
+    }
+
+    fun delete(context: Context, id: Long) {
+        if (!context.has(Manifest.permission.WRITE_CALL_LOG)) return
+        context.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls._ID}=?", arrayOf(id.toString()))
+    }
+}
+
+object ContactsRepository {
+    fun load(context: Context): List<Contact> {
+        if (!context.has(Manifest.permission.READ_CONTACTS)) return emptyList()
+        val byId = LinkedHashMap<Long, Pair<String, LinkedHashSet<String>>>()
+        context.contentResolver.query(
+            P.CONTENT_URI,
+            arrayOf(P.CONTACT_ID, P.DISPLAY_NAME_PRIMARY, P.NUMBER),
+            null, null, "${P.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC",
+        )?.use { c ->
+            val iId = c.getColumnIndexOrThrow(P.CONTACT_ID)
+            val iName = c.getColumnIndexOrThrow(P.DISPLAY_NAME_PRIMARY)
+            val iNum = c.getColumnIndexOrThrow(P.NUMBER)
+            while (c.moveToNext()) {
+                val id = c.getLong(iId)
+                val name = c.getString(iName) ?: continue
+                val num = c.getString(iNum) ?: continue
+                val entry = byId.getOrPut(id) { name to LinkedHashSet() }
+                // azonos szám különböző formázással csak egyszer jelenjen meg
+                if (entry.second.none { normalizeNumber(it) == normalizeNumber(num) }) entry.second += num
+            }
+        }
+        return byId.map { (id, v) -> Contact(id, v.first, v.second.toList()) }
+    }
+
+    fun lookupName(context: Context, number: String): String? {
+        if (number.isBlank() || !context.has(Manifest.permission.READ_CONTACTS)) return null
+        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        return runCatching {
+            context.contentResolver.query(
+                uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null
+            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull()
+    }
+}

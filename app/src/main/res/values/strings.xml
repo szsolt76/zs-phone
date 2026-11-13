@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Telefon</string>
+    <string name="tab_keypad">Billentyűzet</string>
+    <string name="tab_recents">Előzmények</string>
+    <string name="tab_contacts">Névjegyek</string>
+    <string name="channel_calls">Hívások</string>
+    <string name="channel_incoming">Bejövő hívások</string>
+    <string name="incoming_call">Bejövő hívás</string>
+    <string name="ongoing_call">Folyamatban lévő hívás</string>
+    <string name="answer">Fogadás</string>
+    <string name="decline">Elutasítás</string>
+    <string name="hang_up">Bontás</string>
+    <string name="set_default_title">Legyen ez az alapértelmezett telefonalkalmazás</string>
+    <string name="set_default_body">A hívások kezeléséhez a Telefon alkalmazást alapértelmezett tárcsázóként kell beállítani.</string>
+    <string name="set_default_button">Beállítás</string>
+</resources>
