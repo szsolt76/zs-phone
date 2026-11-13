@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.ui.graphics.RectangleShape
@@ -55,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
@@ -79,6 +82,7 @@ fun FavoritesSection(
     onTap: (Contact) -> Unit,
     onReorder: (List<Long>) -> Unit,
     expandOnTap: Boolean = true,
+    tapAction: FavoriteTap = FavoriteTap.EXPAND,
     onChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -233,7 +237,7 @@ fun FavoritesSection(
                         )
                 ) {
                     if (grid) {
-                        GridCell(c, highlighted = c.id == expandedId) { handleTap(c) }
+                        GridCell(c, tapAction, highlighted = c.id == expandedId) { handleTap(c) }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             SwipeActions(
@@ -251,7 +255,14 @@ fun FavoritesSection(
 }
 
 @Composable
-private fun GridCell(c: Contact, highlighted: Boolean = false, onClick: () -> Unit) {
+private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = false, onClick: () -> Unit) {
+    // A jelvény azt a műveletet mutatja, amit az érintés végez
+    val (badgeIcon, badgeColor) = when (tapAction) {
+        FavoriteTap.EXPAND -> (if (highlighted) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown) to Color(0xFF8C8C8C)
+        FavoriteTap.CALL -> Icons.Outlined.Call to OneUi.CallGreen
+        FavoriteTap.MESSAGE -> Icons.AutoMirrored.Outlined.Message to Color(0xFF2C8CF4)
+        FavoriteTap.DETAILS -> Icons.Outlined.AccountCircle to Color(0xFF8C8C8C)
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -268,9 +279,9 @@ private fun GridCell(c: Contact, highlighted: Boolean = false, onClick: () -> Un
                     .align(Alignment.BottomEnd)
                     .size(20.dp)
                     .clip(CircleShape)
-                    .background(OneUi.CallGreen),
+                    .background(badgeColor),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.Call, null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+            ) { Icon(badgeIcon, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
         }
         Spacer(Modifier.height(6.dp))
         Text(

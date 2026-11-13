@@ -183,6 +183,7 @@ fun ContactsScreen(
                     view = favoritesView,
                     swipeEnabled = swipeEnabled,
                     expandOnTap = favoriteTap == FavoriteTap.EXPAND,
+                    tapAction = favoriteTap,
                     onTap = { tap(it) },
                     onReorder = onFavoritesOrderChange,
                     onChanged = onChanged,
