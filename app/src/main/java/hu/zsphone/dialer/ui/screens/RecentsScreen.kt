@@ -74,9 +74,9 @@ private fun dayLabel(millis: Long): String {
 private val timeFmt = SimpleDateFormat("HH:mm", Locale("hu"))
 
 @Composable
-fun RecentsScreen(entries: List<CallLogEntry>, onChanged: () -> Unit) {
+fun RecentsScreen(entries: List<CallLogEntry>, onChanged: () -> Unit, initiallyExpanded: Long? = null) {
     val context = LocalContext.current
-    var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val groups = remember(entries) { entries.groupBy { dayLabel(it.date) }.toList() }
 
     LazyColumn(

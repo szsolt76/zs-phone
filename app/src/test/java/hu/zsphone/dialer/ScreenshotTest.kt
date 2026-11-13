@@ -1,0 +1,115 @@
+package hu.zsphone.dialer
+
+import android.provider.CallLog
+import android.telecom.Call
+import android.telecom.CallAudioState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import hu.zsphone.dialer.data.CallLogEntry
+import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.telecom.CallUi
+import hu.zsphone.dialer.ui.screens.ContactsScreen
+import hu.zsphone.dialer.ui.screens.InCallScreen
+import hu.zsphone.dialer.ui.screens.KeypadScreen
+import hu.zsphone.dialer.ui.screens.RecentsScreen
+import hu.zsphone.dialer.ui.theme.ZsPhoneTheme
+import org.junit.Rule
+import org.junit.Test
+
+/**
+ * Képernyőképek mintaadatokkal. Futtatás: ./gradlew recordPaparazziDebug
+ * Képek: app/src/test/snapshots/images/
+ */
+class ScreenshotTest {
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_6,
+        theme = "android:Theme.Material.Light.NoActionBar",
+    )
+
+    private val contacts = listOf(
+        Contact(1, "Anya", listOf("+36 30 123 4567")),
+        Contact(2, "Bence", listOf("+36 20 555 1234")),
+        Contact(3, "Dr. Kovács Éva", listOf("+36 1 234 5678")),
+        Contact(4, "Edit", listOf("+36 70 987 6543")),
+        Contact(5, "Gábor munka", listOf("+36 30 111 2222")),
+        Contact(6, "Kati", listOf("+36 20 333 4444")),
+        Contact(7, "Kovács Péter", listOf("+36 30 123 9999", "+36 1 456 7890")),
+        Contact(8, "Lili", listOf("+36 70 222 3333")),
+        Contact(9, "Szerviz", listOf("+36 1 800 8000")),
+    )
+
+    private val now = System.currentTimeMillis()
+    private val h = 3_600_000L
+    private val calls = listOf(
+        CallLogEntry(1, "+36 30 123 4567", "Anya", CallLog.Calls.INCOMING_TYPE, now - h / 2, 120),
+        CallLogEntry(2, "+36 20 555 1234", "Bence", CallLog.Calls.OUTGOING_TYPE, now - 2 * h, 45),
+        CallLogEntry(3, "+36 1 999 1111", null, CallLog.Calls.MISSED_TYPE, now - 3 * h, 0),
+        CallLogEntry(4, "+36 30 111 2222", "Gábor munka", CallLog.Calls.OUTGOING_TYPE, now - 26 * h, 300),
+        CallLogEntry(5, "+36 20 333 4444", "Kati", CallLog.Calls.MISSED_TYPE, now - 27 * h, 0),
+        CallLogEntry(6, "+36 70 222 3333", "Lili", CallLog.Calls.INCOMING_TYPE, now - 28 * h, 610),
+        CallLogEntry(7, "+36 1 800 8000", "Szerviz", CallLog.Calls.OUTGOING_TYPE, now - 75 * h, 90),
+    )
+
+    @Composable
+    private fun Frame(tab: Int, dark: Boolean = false, content: @Composable () -> Unit) {
+        ZsPhoneTheme(dark = dark) {
+            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                Box(Modifier.weight(1f)) { content() }
+                BottomTabs(tab) {}
+            }
+        }
+    }
+
+    @Test fun keypad_empty() = paparazzi.snapshot {
+        Frame(0) { KeypadScreen(contacts, "", null) }
+    }
+
+    @Test fun keypad_typing() = paparazzi.snapshot {
+        Frame(0) { KeypadScreen(contacts, "0630123", null) }
+    }
+
+    @Test fun recents() = paparazzi.snapshot {
+        Frame(1) { RecentsScreen(calls, onChanged = {}, initiallyExpanded = 2) }
+    }
+
+    @Test fun recents_dark() = paparazzi.snapshot {
+        Frame(1, dark = true) { RecentsScreen(calls, onChanged = {}) }
+    }
+
+    @Test fun contacts() = paparazzi.snapshot {
+        Frame(2) { ContactsScreen(contacts) }
+    }
+
+    @Test fun incall_ringing() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_RINGING, "+36 30 123 4567", "Anya", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+            )
+        }
+    }
+
+    @Test fun incall_active() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_ACTIVE, "+36 20 555 1234", "Bence", 0, true, 1),
+                ended = false,
+                audio = CallAudioState(true, CallAudioState.ROUTE_SPEAKER,
+                    CallAudioState.ROUTE_SPEAKER or CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_BLUETOOTH),
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+            )
+        }
+    }
+}

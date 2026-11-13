@@ -178,7 +178,7 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
 
 /** One UI-stílusú alsó szöveges fülsáv. */
 @Composable
-private fun BottomTabs(selected: Int, onSelect: (Int) -> Unit) {
+internal fun BottomTabs(selected: Int, onSelect: (Int) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

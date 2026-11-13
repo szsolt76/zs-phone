@@ -73,7 +73,7 @@ fun KeypadScreen(
     lastDialed: String?,
 ) {
     val context = LocalContext.current
-    var number by rememberSaveable { mutableStateOf("") }
+    var number by rememberSaveable { mutableStateOf(incomingNumber) }
     LaunchedEffect(incomingNumber) { if (incomingNumber.isNotEmpty()) number = incomingNumber }
 
     val tone = remember { runCatching { ToneGenerator(AudioManager.STREAM_DTMF, 70) }.getOrNull() }
