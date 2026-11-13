@@ -748,7 +748,7 @@ private fun AddRow(label: String, onClick: () -> Unit) {
 }
 
 private fun sendEmail(context: android.content.Context, address: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$address"))) }
+    hu.zsphone.dialer.data.EmailApps.compose(context, address, hu.zsphone.dialer.data.SettingsStore.state.value.emailPackage)
 }
 
 private fun openMap(context: android.content.Context, address: String) {

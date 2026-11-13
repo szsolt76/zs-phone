@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.AccentColor
 import hu.zsphone.dialer.data.AppSettings
 import hu.zsphone.dialer.data.AvatarStyle
+import hu.zsphone.dialer.data.EmailApp
 import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.data.InCallPhoto
@@ -103,6 +104,7 @@ fun SettingsScreen(
     onOpenFullScreen: () -> Unit = {},
     initialPage: String = "MAIN",
     onPickDefaultAvatar: () -> Unit = {},
+    emailApps: List<EmailApp> = emptyList(),
 ) {
     var pageName by rememberSaveable { mutableStateOf(initialPage) }
     val page = Page.valueOf(pageName)
@@ -243,6 +245,11 @@ fun SettingsScreen(
                         radioSection("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
                             onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
                         }
+                    }
+                    val emailLabels = listOf("Mindig kérdezzen") + emailApps.map { it.label }
+                    val emailSel = emailApps.indexOfFirst { it.pkg == settings.emailPackage }.let { if (it < 0) 0 else it + 1 }
+                    radioSection("E-mail küldése ezzel", emailLabels, emailSel) { i ->
+                        onChange { it.copy(emailPackage = if (i == 0) null else emailApps[i - 1].pkg) }
                     }
                 }
 

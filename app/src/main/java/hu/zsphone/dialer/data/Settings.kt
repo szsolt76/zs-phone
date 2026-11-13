@@ -44,6 +44,8 @@ data class AppSettings(
     val accent: AccentColor = AccentColor.BLUE,
     val avatarStyle: AvatarStyle = AvatarStyle.INITIAL,
     val customAvatarPath: String? = null,
+    /** Levelezőalkalmazás csomagneve; null = mindig kérdezzen. */
+    val emailPackage: String? = null,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -72,6 +74,7 @@ object SettingsStore {
             accent = p.enum("accent", AccentColor.BLUE),
             avatarStyle = p.enum("avatar_style", AvatarStyle.INITIAL),
             customAvatarPath = p.getString("avatar_path", null),
+            emailPackage = p.getString("email_pkg", null),
         )
     }
 
@@ -94,6 +97,7 @@ object SettingsStore {
             ?.putString("accent", s.accent.name)
             ?.putString("avatar_style", s.avatarStyle.name)
             ?.putString("avatar_path", s.customAvatarPath)
+            ?.putString("email_pkg", s.emailPackage)
             ?.apply()
     }
 

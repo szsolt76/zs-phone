@@ -250,6 +250,8 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
     }
     BackHandler(enabled = routes.isNotEmpty()) { routes.removeAt(routes.lastIndex) }
 
+    val emailApps = remember { hu.zsphone.dialer.data.EmailApps.list(context) }
+
     // Saját alapértelmezett névjegykép kiválasztása (kép nélküli névjegyekhez)
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -354,6 +356,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
                 onBack = { showSettings = false },
                 fullScreenAllowed = fsiOk,
                 onOpenFullScreen = { CallNotifications.openFullScreenSettings(context) },
+                emailApps = emailApps,
                 onPickDefaultAvatar = {
                     avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
