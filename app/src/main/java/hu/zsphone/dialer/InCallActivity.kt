@@ -41,7 +41,7 @@ class InCallActivity : ComponentActivity() {
 
         SettingsStore.init(this)
         setContent {
-            ZsPhoneTheme(dark = true) {
+            InCallTheme {
                 val settings by SettingsStore.state.collectAsStateWithLifecycle()
                 val current by CallManager.primary.collectAsStateWithLifecycle()
                 val audio by CallManager.audio.collectAsStateWithLifecycle()
@@ -99,5 +99,18 @@ class InCallActivity : ComponentActivity() {
         fun intent(ctx: Context): Intent =
             Intent(ctx, InCallActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+    }
+}
+
+/** Sötét hívásképernyő-téma a kiválasztott színsémával és alapértelmezett névjegyképpel. */
+@androidx.compose.runtime.Composable
+private fun InCallTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val settings by SettingsStore.state.collectAsStateWithLifecycle()
+    ZsPhoneTheme(dark = true, accent = settings.accent) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            hu.zsphone.dialer.ui.LocalAvatarDefault provides
+                hu.zsphone.dialer.ui.AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
+            content = content,
+        )
     }
 }

@@ -148,6 +148,28 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun recents_green_icons() = paparazzi.snapshot {
+        ZsPhoneTheme(accent = hu.zsphone.dialer.data.AccentColor.GREEN) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                hu.zsphone.dialer.ui.LocalAvatarDefault provides hu.zsphone.dialer.ui.AvatarDefault(hu.zsphone.dialer.data.AvatarStyle.ICON)
+            ) {
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                        RecentsScreen(calls, onChanged = {}, initiallyExpanded = 2)
+                    }
+                    BottomTabs(1, NavStyle.ICONS_AND_TEXT) {}
+                }
+            }
+        }
+    }
+
+    @Test fun settings_appearance_pink_dark() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true, accent = hu.zsphone.dialer.data.AccentColor.PINK) {
+            SettingsScreen(AppSettings(accent = hu.zsphone.dialer.data.AccentColor.PINK), isDefaultDialer = true, versionName = "0.8.0",
+                onChange = {}, onRequestDefault = {}, onBack = {}, initialPage = "APPEARANCE")
+        }
+    }
+
     @Test fun settings_contacts_dark() = paparazzi.snapshot {
         ZsPhoneTheme(dark = true) {
             SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.6.0",

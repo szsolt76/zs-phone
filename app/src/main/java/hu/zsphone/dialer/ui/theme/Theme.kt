@@ -2,7 +2,12 @@ package hu.zsphone.dialer.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.os.Build
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
+import hu.zsphone.dialer.data.AccentColor
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -68,6 +73,17 @@ private val ThinTypography: Typography = Typography().let { b ->
 }
 
 @Composable
-fun ZsPhoneTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = ThinTypography, content = content)
+fun ZsPhoneTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    accent: AccentColor = AccentColor.BLUE,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val primary = when {
+        accent == AccentColor.DYNAMIC && Build.VERSION.SDK_INT >= 31 ->
+            if (dark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
+        else -> Color(if (dark) accent.dark else accent.light)
+    }
+    val scheme = (if (dark) Dark else Light).copy(primary = primary)
+    MaterialTheme(colorScheme = scheme, typography = ThinTypography, content = content)
 }

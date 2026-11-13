@@ -21,6 +21,7 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
 - **Névjegykezelés az appon belül**: adatlap, új névjegy, szerkesztés (kép, több szám/e-mail, cég, cím, születésnap, megjegyzés), törlés.
 - **Névjegyképek** mindenhol; a hívásképernyőn ikon / kis kép / nagy kép / teljes képernyő / félképernyős átmenetes.
 - **Indításkor megnyíló lap** választható (vagy az utoljára használt).
+- **Színséma** (7 szín + háttérkép szerinti), **alapértelmezett kép** kép nélküli névjegyekhez (kezdőbetű / ikon / saját kép).
 - **Beállítások** (⋮ menü): téma (rendszer / világos / sötét), alsó navigáció (szöveg / ikonok / ikon + szöveg),
   lapváltási animáció (nincs / csúsztatás / áttűnés), kedvencek megjelenítése és nézete.
 

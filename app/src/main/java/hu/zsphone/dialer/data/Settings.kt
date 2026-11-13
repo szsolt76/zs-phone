@@ -12,6 +12,21 @@ enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
 enum class FavoriteTap { EXPAND, CALL, MESSAGE, DETAILS }
 enum class StartScreen { KEYPAD, RECENTS, CONTACTS, LAST }
+/** Színséma (kiemelőszín) – világos és sötét változat. DYNAMIC = háttérkép alapján (Android 12+). */
+enum class AccentColor(val light: Long, val dark: Long, val label: String) {
+    BLUE(0xFF0A7CFF, 0xFF3E91FF, "Kék"),
+    GREEN(0xFF15965A, 0xFF3CC57A, "Zöld"),
+    PURPLE(0xFF7C5CFF, 0xFF9D85FF, "Lila"),
+    PINK(0xFFE0457B, 0xFFFF6E9C, "Rózsa"),
+    ORANGE(0xFFE86F00, 0xFFFF9A3C, "Narancs"),
+    TEAL(0xFF00897B, 0xFF2EC4B6, "Türkiz"),
+    GRAPHITE(0xFF4A5568, 0xFFA7B3C6, "Grafit"),
+    DYNAMIC(0xFF0A7CFF, 0xFF3E91FF, "Háttérkép"),
+}
+
+/** Kép nélküli névjegyek megjelenése. */
+enum class AvatarStyle { INITIAL, ICON, CUSTOM }
+
 enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN, HALF }
 
 data class AppSettings(
@@ -26,6 +41,9 @@ data class AppSettings(
     val startScreen: StartScreen = StartScreen.KEYPAD,
     val lastTab: Int = 0,
     val inCallPhoto: InCallPhoto = InCallPhoto.SMALL,
+    val accent: AccentColor = AccentColor.BLUE,
+    val avatarStyle: AvatarStyle = AvatarStyle.INITIAL,
+    val customAvatarPath: String? = null,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -51,6 +69,9 @@ object SettingsStore {
             startScreen = p.enum("start", StartScreen.KEYPAD),
             lastTab = p.getInt("last_tab", 0),
             inCallPhoto = p.enum("incall_photo", InCallPhoto.SMALL),
+            accent = p.enum("accent", AccentColor.BLUE),
+            avatarStyle = p.enum("avatar_style", AvatarStyle.INITIAL),
+            customAvatarPath = p.getString("avatar_path", null),
         )
     }
 
@@ -70,6 +91,9 @@ object SettingsStore {
             ?.putString("start", s.startScreen.name)
             ?.putInt("last_tab", s.lastTab)
             ?.putString("incall_photo", s.inCallPhoto.name)
+            ?.putString("accent", s.accent.name)
+            ?.putString("avatar_style", s.avatarStyle.name)
+            ?.putString("avatar_path", s.customAvatarPath)
             ?.apply()
     }
 

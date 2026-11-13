@@ -55,7 +55,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.zsphone.dialer.data.AccentColor
 import hu.zsphone.dialer.data.AppSettings
+import hu.zsphone.dialer.data.AvatarStyle
 import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.data.InCallPhoto
@@ -86,6 +88,7 @@ private val ANIM_LABELS = listOf("Nincs", "Csúsztatás", "Áttűnés")
 private val START_LABELS = listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utoljára használt")
 private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok")
 private val FAV_TAP_LABELS = listOf("Műveletek lenyitása", "Hívás", "Üzenet", "Névjegy adatai")
+private val AVATAR_LABELS = listOf("Kezdőbetű", "Általános ikon", "Saját kép")
 private val PHOTO_LABELS = listOf("Csak ikon", "Kis kép", "Nagy kép", "Teljes képernyő", "Félképernyős, átmenetes")
 
 @Composable
@@ -99,6 +102,7 @@ fun SettingsScreen(
     fullScreenAllowed: Boolean = true,
     onOpenFullScreen: () -> Unit = {},
     initialPage: String = "MAIN",
+    onPickDefaultAvatar: () -> Unit = {},
 ) {
     var pageName by rememberSaveable { mutableStateOf(initialPage) }
     val page = Page.valueOf(pageName)
@@ -141,7 +145,7 @@ fun SettingsScreen(
                     item {
                         Group {
                             NavRow(Icons.Filled.Palette, Purple, "Megjelenés",
-                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${NAV_LABELS[settings.navStyle.ordinal]}") {
+                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
                                 pageName = Page.APPEARANCE.name
                             }
                             Divider()
@@ -169,6 +173,40 @@ fun SettingsScreen(
                     item {
                         Group(padding = PaddingValues(14.dp)) {
                             ThemePicker(settings.themeMode) { m -> onChange { it.copy(themeMode = m) } }
+                        }
+                    }
+                    section("Színséma")
+                    item {
+                        Group(padding = PaddingValues(vertical = 14.dp, horizontal = 8.dp)) {
+                            AccentPicker(settings.accent) { a -> onChange { it.copy(accent = a) } }
+                        }
+                    }
+                    radioSection("Kép nélküli névjegyek", AVATAR_LABELS, settings.avatarStyle.ordinal) { i ->
+                        val style = AvatarStyle.entries[i]
+                        if (style == AvatarStyle.CUSTOM && settings.customAvatarPath == null) onPickDefaultAvatar()
+                        else onChange { it.copy(avatarStyle = style) }
+                    }
+                    item {
+                        Group {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(onClick = onPickDefaultAvatar)
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                hu.zsphone.dialer.ui.Avatar("Minta", "minta", 44.dp)
+                                Spacer(Modifier.width(16.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Saját kép kiválasztása", fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(
+                                        if (settings.customAvatarPath != null) "Kép beállítva – koppints a cseréhez"
+                                        else "Galériából, kép nélküli névjegyekhez",
+                                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                     radioSection("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
@@ -527,5 +565,59 @@ private fun MiniPhone(light: Boolean, modifier: Modifier) {
             }
         }
         Box(Modifier.size(12.dp).clip(CircleShape).background(OneUi.CallGreen).align(Alignment.CenterHorizontally))
+    }
+}
+
+/** Színséma-választó: színes körök, a kiválasztottnál gyűrű és pipa. */
+@Composable
+private fun AccentPicker(selected: AccentColor, onSelect: (AccentColor) -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.red < 0.5f
+    val options = AccentColor.entries.filter {
+        it != AccentColor.DYNAMIC || android.os.Build.VERSION.SDK_INT >= 31
+    }
+    Column {
+        options.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { a ->
+                    val active = a == selected
+                    val color = if (a == AccentColor.DYNAMIC) MaterialTheme.colorScheme.primary
+                    else Color(if (dark) a.dark else a.light)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelect(a) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(48.dp)
+                                .then(
+                                    if (active) Modifier.border(2.5.dp, color, CircleShape).padding(5.dp)
+                                    else Modifier.padding(5.dp)
+                                )
+                                .clip(CircleShape)
+                                .background(
+                                    if (a == AccentColor.DYNAMIC)
+                                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                                            listOf(Color(0xFF0A7CFF), Color(0xFF7C5CFF), Color(0xFFE0457B), Color(0xFFE86F00), Color(0xFF15965A), Color(0xFF0A7CFF))
+                                        )
+                                    else androidx.compose.ui.graphics.SolidColor(color)
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (active) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            a.label, fontSize = 12.sp,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

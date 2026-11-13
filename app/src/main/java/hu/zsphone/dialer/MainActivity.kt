@@ -13,8 +13,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -85,6 +87,7 @@ import hu.zsphone.dialer.data.CallLogEntry
 import hu.zsphone.dialer.data.CallLogRepository
 import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.ContactsRepository
+import hu.zsphone.dialer.data.AvatarStyle
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.data.SettingsStore
 import hu.zsphone.dialer.data.StartScreen
@@ -92,6 +95,8 @@ import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.telecom.CallNotifications
+import hu.zsphone.dialer.ui.AvatarDefault
+import hu.zsphone.dialer.ui.LocalAvatarDefault
 import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.data.ContactEditor
 import hu.zsphone.dialer.ui.screens.ContactDetailRoute
@@ -132,8 +137,12 @@ class MainActivity : ComponentActivity() {
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ZsPhoneTheme(dark = dark) {
-                PhoneApp(dialNumber, refreshTick)
+            ZsPhoneTheme(dark = dark, accent = settings.accent) {
+                CompositionLocalProvider(
+                    LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath)
+                ) {
+                    PhoneApp(dialNumber, refreshTick)
+                }
             }
         }
     }
@@ -241,58 +250,31 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
     }
     BackHandler(enabled = routes.isNotEmpty()) { routes.removeAt(routes.lastIndex) }
 
+    // Saját alapértelmezett névjegykép kiválasztása (kép nélküli névjegyekhez)
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            val path = withContext(Dispatchers.IO) {
+                val bytes = ContactEditor.readPhoto(context, uri) ?: return@withContext null
+                context.filesDir.listFiles { f -> f.name.startsWith("default_avatar_") }?.forEach { it.delete() }
+                val f = java.io.File(context.filesDir, "default_avatar_${System.currentTimeMillis()}.jpg")
+                f.writeBytes(bytes)
+                f.absolutePath
+            }
+            if (path != null) SettingsStore.update { it.copy(avatarStyle = AvatarStyle.CUSTOM, customAvatarPath = path) }
+        }
+    }
+
     val lastDialed = calls.firstOrNull { it.type == CallLog.Calls.OUTGOING_TYPE }?.number
 
     CompositionLocalProvider(LocalContactNav provides contactNav) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // ---- Fő felület (mindig komponálva marad, így a görgetési helyzet megmarad) ----
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        when (val r = routes.lastOrNull()) {
-            is ContactRoute.Detail -> {
-                ContactDetailRoute(
-                    contactId = r.contactId,
-                    reloadTick = contactReload,
-                    onBack = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
-                    onEdit = { routes += ContactRoute.Edit(r.contactId, null) },
-                    onDeleted = { routes.clear(); permTick++ },
-                    onChanged = { permTick++ },
-                )
-                return@Column
-            }
-            is ContactRoute.Edit -> {
-                ContactEditRoute(
-                    contactId = r.contactId,
-                    prefillNumber = r.prefillNumber,
-                    onCancel = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
-                    onSaved = { newId ->
-                        if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex)
-                        permTick++
-                        contactReload++
-                        if (r.contactId == null && newId != null) routes += ContactRoute.Detail(newId)
-                    },
-                )
-                return@Column
-            }
-            null -> Unit
-        }
-        if (showSettings) {
-            SettingsScreen(
-                settings = settings,
-                isDefaultDialer = isDefault,
-                versionName = BuildConfig.VERSION_NAME,
-                onChange = { SettingsStore.update(it) },
-                onRequestDefault = requestRole,
-                onBack = { showSettings = false },
-                fullScreenAllowed = fsiOk,
-                onOpenFullScreen = { CallNotifications.openFullScreenSettings(context) },
-            )
-            return@Column
-        }
-
         // Felső sáv: ⋮ menü (Samsung-szerűen jobb felső sarokban)
         Box(Modifier.fillMaxWidth().height(48.dp)) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) {
@@ -355,7 +337,90 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         }
         if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
     }
+
+    // ---- Beállítások: jobbról becsúszó réteg ----
+    AnimatedVisibility(
+        visible = showSettings,
+        enter = slideInHorizontally(tween(300)) { it } + fadeIn(tween(200)),
+        exit = slideOutHorizontally(tween(260)) { it } + fadeOut(tween(200)),
+    ) {
+        OverlayPage {
+            SettingsScreen(
+                settings = settings,
+                isDefaultDialer = isDefault,
+                versionName = BuildConfig.VERSION_NAME,
+                onChange = { SettingsStore.update(it) },
+                onRequestDefault = requestRole,
+                onBack = { showSettings = false },
+                fullScreenAllowed = fsiOk,
+                onOpenFullScreen = { CallNotifications.openFullScreenSettings(context) },
+                onPickDefaultAvatar = {
+                    avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+            )
+        }
     }
+
+    // ---- Névjegy-oldalak: veremszerű, animált navigáció ----
+    AnimatedContent(
+        targetState = routes.size to routes.lastOrNull(),
+        transitionSpec = {
+            val push = targetState.first >= initialState.first
+            val t = if (push) {
+                (slideInHorizontally(tween(300)) { it } + fadeIn(tween(200))) togetherWith
+                    (slideOutHorizontally(tween(300)) { -it / 5 } + fadeOut(tween(250)))
+            } else {
+                (slideInHorizontally(tween(300)) { -it / 5 } + fadeIn(tween(250))) togetherWith
+                    (slideOutHorizontally(tween(280)) { it } + fadeOut(tween(220)))
+            }
+            t.targetContentZIndex = if (push) 1f else 0f
+            t
+        },
+        contentKey = { it.second },
+        label = "contactRoutes",
+        modifier = Modifier.fillMaxSize(),
+    ) { (_, r) ->
+        when (r) {
+            null -> Box(Modifier.fillMaxSize())
+            is ContactRoute.Detail -> OverlayPage {
+                ContactDetailRoute(
+                    contactId = r.contactId,
+                    reloadTick = contactReload,
+                    onBack = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
+                    onEdit = { routes += ContactRoute.Edit(r.contactId, null) },
+                    onDeleted = { routes.clear(); permTick++ },
+                    onChanged = { permTick++ },
+                )
+            }
+            is ContactRoute.Edit -> OverlayPage {
+                ContactEditRoute(
+                    contactId = r.contactId,
+                    prefillNumber = r.prefillNumber,
+                    onCancel = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
+                    onSaved = { newId ->
+                        if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex)
+                        permTick++
+                        contactReload++
+                        if (r.contactId == null && newId != null) routes += ContactRoute.Detail(newId)
+                    },
+                )
+            }
+        }
+    }
+    }
+    }
+}
+
+/** Teljes képernyős, átlátszatlan réteg (beállítások, névjegy-oldalak). */
+@Composable
+private fun OverlayPage(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) { content() }
 }
 
 private fun tabTransition(anim: TabAnimation, from: Int, to: Int): ContentTransform = when (anim) {

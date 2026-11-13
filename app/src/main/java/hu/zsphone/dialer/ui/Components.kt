@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.staticCompositionLocalOf
+import hu.zsphone.dialer.data.AvatarStyle
 import hu.zsphone.dialer.ui.theme.OneUi
 
 /** Kör alakú avatar: névjegykép, ha van; különben kezdőbetű vagy ember ikon. */
@@ -42,8 +43,22 @@ fun Avatar(name: String?, key: String, size: Dp = 44.dp, photoUri: String? = nul
             .background(OneUi.avatarColor(key)),
         contentAlignment = Alignment.Center,
     ) {
-        AvatarFallback(name, size)
+        val def = LocalAvatarDefault.current
+        when {
+            photoUri != null -> Unit
+            def.style == AvatarStyle.CUSTOM && def.path != null -> {
+                AsyncImage(
+                    model = java.io.File(def.path),
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            def.style == AvatarStyle.ICON -> AvatarFallback(null, size)
+            else -> AvatarFallback(name, size)
+        }
         if (photoUri != null) {
+            AvatarFallback(name, size)
             AsyncImage(
                 model = photoUri,
                 contentDescription = name,
@@ -129,3 +144,8 @@ fun RowDivider() {
 
 /** Ennyi hely kell alul a lebegő navigációs sáv miatt (a listák ezzel tolják meg az alsó paddingot). */
 val LocalNavOverlay = staticCompositionLocalOf { 0.dp }
+
+/** Kép nélküli névjegyek alapértelmezett megjelenése (beállításból). */
+data class AvatarDefault(val style: AvatarStyle = AvatarStyle.INITIAL, val path: String? = null)
+
+val LocalAvatarDefault = staticCompositionLocalOf { AvatarDefault() }
