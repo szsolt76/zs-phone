@@ -16,7 +16,10 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
   aktív hívásnál hangszóró, némítás, billentyűzet (DTMF), tartás, Bluetooth, hívás hozzáadása, bontás;
   hívásidő-számláló, közelségérzékelő (fülhöz tartva sötét kijelző).
 - **Értesítések**: teljes képernyős bejövő hívás (zárolt képernyőn is), Fogadás / Elutasítás / Bontás gombokkal.
-- **Kedvencek**: a csillagozott névjegyek a Névjegyek lap tetején, lista vagy ikonos rács nézetben.
+- **Kedvencek**: a csillagozott névjegyek a Névjegyek lap tetején, lista vagy ikonos rács nézetben, átrendezhetők; érintésre hívás / üzenet / adatok.
+- **Elhúzás**: listasoron jobbra húzva hívás, balra húzva üzenet.
+- **Névjegyképek** mindenhol; a hívásképernyőn ikon / kis kép / nagy kép / teljes képernyő.
+- **Indításkor megnyíló lap** választható (vagy az utoljára használt).
 - **Beállítások** (⋮ menü): téma (rendszer / világos / sötét), alsó navigáció (szöveg / ikonok / ikon + szöveg),
   lapváltási animáció (nincs / csúsztatás / áttűnés), kedvencek megjelenítése és nézete.
 

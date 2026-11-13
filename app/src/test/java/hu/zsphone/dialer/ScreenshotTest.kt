@@ -15,6 +15,7 @@ import hu.zsphone.dialer.data.CallLogEntry
 import hu.zsphone.dialer.data.AppSettings
 import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.data.InCallPhoto
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.ui.screens.SettingsScreen
 import hu.zsphone.dialer.telecom.CallUi
@@ -99,6 +100,22 @@ class ScreenshotTest {
 
     @Test fun contacts_favorites_list() = paparazzi.snapshot {
         Frame(2, nav = NavStyle.ICONS) { ContactsScreen(contacts, favoritesView = FavoritesView.LIST) }
+    }
+
+    @Test fun contacts_favorites_edit() = paparazzi.snapshot {
+        Frame(2) { ContactsScreen(contacts, initiallyEditing = true) }
+    }
+
+    @Test fun incall_large_photo() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_DIALING, "+36 70 222 3333", "Lili", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                photoStyle = InCallPhoto.LARGE,
+            )
+        }
     }
 
     @Test fun keypad_dark_icons() = paparazzi.snapshot {

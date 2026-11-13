@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Bluetooth
@@ -45,12 +46,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.zsphone.dialer.data.InCallPhoto
 import hu.zsphone.dialer.telecom.CallUi
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.theme.OneUi
@@ -77,7 +81,9 @@ fun InCallScreen(
     onHold: () -> Unit,
     onDtmf: (Char) -> Unit,
     onAddCall: () -> Unit,
+    photoStyle: InCallPhoto = InCallPhoto.SMALL,
 ) {
+    val fullPhoto = photoStyle == InCallPhoto.FULLSCREEN && ui.photoUri != null
     var showKeypad by remember { mutableStateOf(false) }
     var dtmfDigits by remember { mutableStateOf("") }
 
@@ -101,9 +107,29 @@ fun InCallScreen(
         Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620))))
-            .statusBarsPadding()
-            .navigationBarsPadding()
     ) {
+        if (fullPhoto) {
+            // Teljes képernyős névjegykép, sötétítő átmenettel az olvashatóságért
+            AsyncImage(
+                model = ui.photoUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.55f),
+                            0.35f to Color.Black.copy(alpha = 0.15f),
+                            0.6f to Color.Black.copy(alpha = 0.35f),
+                            1f to Color.Black.copy(alpha = 0.85f),
+                        )
+                    )
+            )
+        }
+        Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(56.dp))
             Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
@@ -138,8 +164,14 @@ fun InCallScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             } else {
-                Spacer(Modifier.height(48.dp))
-                Avatar(ui.name, ui.name ?: ui.number, 120.dp)
+                Spacer(Modifier.height(if (photoStyle == InCallPhoto.LARGE) 32.dp else 48.dp))
+                val key = ui.name ?: ui.number
+                when {
+                    fullPhoto -> Unit
+                    photoStyle == InCallPhoto.ICON -> Avatar(ui.name, key, 120.dp)
+                    photoStyle == InCallPhoto.LARGE -> Avatar(ui.name, key, 240.dp, ui.photoUri, RoundedCornerShape(48.dp))
+                    else -> Avatar(ui.name, key, 120.dp, ui.photoUri)
+                }
                 Spacer(Modifier.weight(1f))
 
                 if (ui.state == Call.STATE_RINGING) {
@@ -190,6 +222,7 @@ fun InCallScreen(
             } else if (ended) {
                 Spacer(Modifier.height(112.dp))
             }
+        }
         }
     }
 }

@@ -10,6 +10,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT }
 enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
+enum class FavoriteTap { CALL, MESSAGE, DETAILS }
+enum class StartScreen { KEYPAD, RECENTS, CONTACTS, LAST }
+enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -17,6 +20,12 @@ data class AppSettings(
     val tabAnimation: TabAnimation = TabAnimation.SLIDE,
     val showFavorites: Boolean = true,
     val favoritesView: FavoritesView = FavoritesView.GRID,
+    val favoriteTap: FavoriteTap = FavoriteTap.CALL,
+    val favoritesOrder: List<Long> = emptyList(),
+    val swipeActions: Boolean = true,
+    val startScreen: StartScreen = StartScreen.KEYPAD,
+    val lastTab: Int = 0,
+    val inCallPhoto: InCallPhoto = InCallPhoto.SMALL,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -35,11 +44,19 @@ object SettingsStore {
             tabAnimation = p.enum("anim", TabAnimation.SLIDE),
             showFavorites = p.getBoolean("fav_show", true),
             favoritesView = p.enum("fav_view", FavoritesView.GRID),
+            favoriteTap = p.enum("fav_tap", FavoriteTap.CALL),
+            favoritesOrder = p.getString("fav_order", "").orEmpty()
+                .split(',').mapNotNull { it.toLongOrNull() },
+            swipeActions = p.getBoolean("swipe", true),
+            startScreen = p.enum("start", StartScreen.KEYPAD),
+            lastTab = p.getInt("last_tab", 0),
+            inCallPhoto = p.enum("incall_photo", InCallPhoto.SMALL),
         )
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
         val s = transform(_state.value)
+        if (s == _state.value) return
         _state.value = s
         prefs?.edit()
             ?.putString("theme", s.themeMode.name)
@@ -47,9 +64,22 @@ object SettingsStore {
             ?.putString("anim", s.tabAnimation.name)
             ?.putBoolean("fav_show", s.showFavorites)
             ?.putString("fav_view", s.favoritesView.name)
+            ?.putString("fav_tap", s.favoriteTap.name)
+            ?.putString("fav_order", s.favoritesOrder.joinToString(","))
+            ?.putBoolean("swipe", s.swipeActions)
+            ?.putString("start", s.startScreen.name)
+            ?.putInt("last_tab", s.lastTab)
+            ?.putString("incall_photo", s.inCallPhoto.name)
             ?.apply()
     }
 
     private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, def: E): E =
         getString(key, null)?.let { v -> enumValues<E>().firstOrNull { it.name == v } } ?: def
+}
+
+/** Kedvencek sorba rendezése a mentett sorrend szerint; az újak a végére kerülnek. */
+fun List<Contact>.orderedFavorites(order: List<Long>): List<Contact> {
+    val fav = filter { it.starred }
+    val idx = order.withIndex().associate { it.value to it.index }
+    return fav.sortedWith(compareBy<Contact> { idx[it.id] ?: Int.MAX_VALUE }.thenBy { it.name })
 }

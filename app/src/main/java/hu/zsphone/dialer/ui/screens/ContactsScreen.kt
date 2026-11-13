@@ -22,10 +22,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarBorder
@@ -33,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -45,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -53,16 +58,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.ContactsRepository
+import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.data.matchKey
+import hu.zsphone.dialer.data.orderedFavorites
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.LargeTitle
 import hu.zsphone.dialer.ui.RowDivider
 import hu.zsphone.dialer.ui.SectionLabel
+import hu.zsphone.dialer.ui.SwipeActions
 import hu.zsphone.dialer.ui.groupedCard
 import hu.zsphone.dialer.ui.theme.OneUi
 import java.text.Normalizer
+
+private val StarYellow = Color(0xFFFFB300)
 
 private fun letterOf(name: String): String {
     val ch = name.trim().firstOrNull() ?: return "#"
@@ -76,12 +86,18 @@ fun ContactsScreen(
     contacts: List<Contact>,
     showFavorites: Boolean = true,
     favoritesView: FavoritesView = FavoritesView.GRID,
+    favoriteTap: FavoriteTap = FavoriteTap.CALL,
+    favoritesOrder: List<Long> = emptyList(),
+    swipeEnabled: Boolean = true,
     onFavoritesViewChange: (FavoritesView) -> Unit = {},
+    onFavoritesOrderChange: (List<Long>) -> Unit = {},
     onChanged: () -> Unit = {},
+    initiallyEditing: Boolean = false,
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editing by rememberSaveable { mutableStateOf(initiallyEditing) }
 
     val filtered = remember(query, contacts) {
         val q = query.trim()
@@ -94,8 +110,25 @@ fun ContactsScreen(
             }
         }
     }
-    val favorites = remember(contacts) { contacts.filter { it.starred } }
+    val favorites = remember(contacts, favoritesOrder) { contacts.orderedFavorites(favoritesOrder) }
     val groups = remember(filtered) { filtered.groupBy { letterOf(it.name) }.toList() }
+
+    fun tap(c: Contact) {
+        val n = c.numbers.first()
+        when (favoriteTap) {
+            FavoriteTap.CALL -> CallActions.placeCall(context, n)
+            FavoriteTap.MESSAGE -> CallActions.sendSms(context, n)
+            FavoriteTap.DETAILS -> CallActions.openContact(context, c.id)
+        }
+    }
+
+    fun move(index: Int, delta: Int) {
+        val ids = favorites.map { it.id }.toMutableList()
+        val to = index + delta
+        if (to !in ids.indices) return
+        ids.add(to, ids.removeAt(index))
+        onFavoritesOrderChange(ids)
+    }
 
     LazyColumn(
         Modifier
@@ -137,48 +170,81 @@ fun ContactsScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 28.dp, end = 16.dp, top = 10.dp),
+                        .padding(start = 28.dp, end = 8.dp, top = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Kedvencek", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f))
-                    val grid = favoritesView == FavoritesView.GRID
-                    IconButton(onClick = {
-                        onFavoritesViewChange(if (grid) FavoritesView.LIST else FavoritesView.GRID)
-                    }) {
-                        Icon(
+                    Text(
+                        if (editing) "Kedvencek átrendezése" else "Kedvencek",
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (editing) {
+                        TextButton(onClick = { editing = false }) { Text("Kész") }
+                    } else {
+                        SmallIcon(Icons.Outlined.Edit, "Átrendezés") { editing = true }
+                        val grid = favoritesView == FavoritesView.GRID
+                        SmallIcon(
                             if (grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView,
                             if (grid) "Lista nézet" else "Ikon nézet",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        ) { onFavoritesViewChange(if (grid) FavoritesView.LIST else FavoritesView.GRID) }
                     }
                 }
             }
-            if (favoritesView == FavoritesView.GRID) {
-                item(key = "fav_grid") { FavoritesGrid(favorites) { CallActions.placeCall(context, it.numbers.first()) } }
-            } else {
-                itemsIndexed(favorites, key = { _, c -> "fav_${c.id}" }) { i, c ->
+            when {
+                editing -> itemsIndexed(favorites, key = { _, c -> "fav_e_${c.id}" }) { i, c ->
                     Column(Modifier.groupedCard(i, favorites.size)) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { CallActions.placeCall(context, c.numbers.first()) }
-                                .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Avatar(c.name, c.id.toString())
+                            Avatar(c.name, c.id.toString(), 40.dp, c.photoThumbUri)
                             Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(c.name, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(c.numbers.first(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(c.name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { move(i, -1) }, enabled = i > 0) {
+                                Icon(Icons.Filled.KeyboardArrowUp, "Fel")
                             }
-                            IconButton(onClick = { CallActions.sendSms(context, c.numbers.first()) }) {
-                                Icon(Icons.AutoMirrored.Outlined.Message, "Üzenet", tint = MaterialTheme.colorScheme.primary)
+                            IconButton(onClick = { move(i, 1) }, enabled = i < favorites.size - 1) {
+                                Icon(Icons.Filled.KeyboardArrowDown, "Le")
                             }
-                            IconButton(onClick = { CallActions.placeCall(context, c.numbers.first()) }) {
-                                Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
+                            IconButton(onClick = {
+                                ContactsRepository.setStarred(context, c.id, false)
+                                onChanged()
+                            }) { Icon(Icons.Filled.Star, "Eltávolítás a kedvencekből", tint = StarYellow) }
+                        }
+                        if (i < favorites.size - 1) RowDivider()
+                    }
+                }
+                favoritesView == FavoritesView.GRID -> item(key = "fav_grid") { FavoritesGrid(favorites) { tap(it) } }
+                else -> itemsIndexed(favorites, key = { _, c -> "fav_${c.id}" }) { i, c ->
+                    Column(Modifier.groupedCard(i, favorites.size)) {
+                        SwipeActions(
+                            enabled = swipeEnabled,
+                            onCall = { CallActions.placeCall(context, c.numbers.first()) },
+                            onMessage = { CallActions.sendSms(context, c.numbers.first()) },
+                        ) {
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { tap(c) }
+                                    .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(c.name, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(c.numbers.first(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { CallActions.sendSms(context, c.numbers.first()) }) {
+                                    Icon(Icons.AutoMirrored.Outlined.Message, "Üzenet", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                IconButton(onClick = { CallActions.placeCall(context, c.numbers.first()) }) {
+                                    Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
+                                }
                             }
                         }
                         if (i < favorites.size - 1) RowDivider()
@@ -192,23 +258,29 @@ fun ContactsScreen(
             item(key = "h_$letter") { SectionLabel(letter) }
             itemsIndexed(list, key = { _, c -> c.id }) { i, c ->
                 Column(Modifier.groupedCard(i, list.size)) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { expanded = if (expanded == c.id) null else c.id }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    SwipeActions(
+                        enabled = swipeEnabled,
+                        onCall = { CallActions.placeCall(context, c.numbers.first()) },
+                        onMessage = { CallActions.sendSms(context, c.numbers.first()) },
                     ) {
-                        Avatar(c.name, c.id.toString())
-                        Spacer(Modifier.width(14.dp))
-                        Text(
-                            c.name, fontSize = 17.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (c.starred) {
-                            Icon(Icons.Filled.Star, null, tint = Color(0xFFFFB300), modifier = Modifier.size(18.dp))
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { expanded = if (expanded == c.id) null else c.id }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri)
+                            Spacer(Modifier.width(14.dp))
+                            Text(
+                                c.name, fontSize = 17.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (c.starred) {
+                                Icon(Icons.Filled.Star, null, tint = StarYellow, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                     AnimatedVisibility(expanded == c.id) {
@@ -223,7 +295,7 @@ fun ContactsScreen(
                                 ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) { CallActions.sendSms(context, first) }
                                 ActionChip(
                                     if (c.starred) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                                    "Kedvenc", Color(0xFFFFB300),
+                                    "Kedvenc", StarYellow,
                                 ) {
                                     ContactsRepository.setStarred(context, c.id, !c.starred)
                                     onChanged()
@@ -239,7 +311,14 @@ fun ContactsScreen(
     }
 }
 
-/** Ikonos kedvenc-nézet: 4 oszlopos rács nagy avatarokkal, koppintásra hív. */
+@Composable
+private fun SmallIcon(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(icon, desc, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Ikonos kedvenc-nézet: 4 oszlopos rács nagy avatarokkal. */
 @Composable
 private fun FavoritesGrid(favorites: List<Contact>, onClick: (Contact) -> Unit) {
     Column(
@@ -262,7 +341,7 @@ private fun FavoritesGrid(favorites: List<Contact>, onClick: (Contact) -> Unit) 
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box {
-                            Avatar(c.name, c.id.toString(), 58.dp)
+                            Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri)
                             Box(
                                 Modifier
                                     .align(Alignment.BottomEnd)

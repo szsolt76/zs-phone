@@ -16,6 +16,7 @@ data class CallLogEntry(
     val type: Int,
     val date: Long,
     val duration: Long,
+    val photoUri: String? = null,
 )
 
 data class Contact(
@@ -23,7 +24,11 @@ data class Contact(
     val name: String,
     val numbers: List<String>,
     val starred: Boolean = false,
+    val photoThumbUri: String? = null,
+    val photoUri: String? = null,
 )
+
+data class CallerInfo(val name: String?, val photoUri: String?)
 
 fun normalizeNumber(n: String): String = n.filter { it.isDigit() || it == '+' }
 
@@ -45,6 +50,7 @@ object CallLogRepository {
             arrayOf(
                 CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
                 CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION,
+                CallLog.Calls.CACHED_PHOTO_URI,
             ),
             null, null, "${CallLog.Calls.DATE} DESC",
         )?.use { c ->
@@ -54,6 +60,7 @@ object CallLogRepository {
             val iType = c.getColumnIndexOrThrow(CallLog.Calls.TYPE)
             val iDate = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
             val iDur = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
+            val iPhoto = c.getColumnIndexOrThrow(CallLog.Calls.CACHED_PHOTO_URI)
             while (c.moveToNext() && out.size < limit) {
                 out += CallLogEntry(
                     id = c.getLong(iId),
@@ -62,6 +69,7 @@ object CallLogRepository {
                     type = c.getInt(iType),
                     date = c.getLong(iDate),
                     duration = c.getLong(iDur),
+                    photoUri = c.getString(iPhoto)?.takeIf { it.isNotBlank() },
                 )
             }
         }
@@ -75,30 +83,36 @@ object CallLogRepository {
 }
 
 object ContactsRepository {
+    private class Acc(val name: String, val thumb: String?, val photo: String?) {
+        val numbers = LinkedHashSet<String>()
+        var starred = false
+    }
+
     fun load(context: Context): List<Contact> {
         if (!context.has(Manifest.permission.READ_CONTACTS)) return emptyList()
-        val byId = LinkedHashMap<Long, Pair<String, LinkedHashSet<String>>>()
-        val starred = HashSet<Long>()
+        val byId = LinkedHashMap<Long, Acc>()
         context.contentResolver.query(
             P.CONTENT_URI,
-            arrayOf(P.CONTACT_ID, P.DISPLAY_NAME_PRIMARY, P.NUMBER, P.STARRED),
+            arrayOf(P.CONTACT_ID, P.DISPLAY_NAME_PRIMARY, P.NUMBER, P.STARRED, P.PHOTO_THUMBNAIL_URI, P.PHOTO_URI),
             null, null, "${P.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC",
         )?.use { c ->
             val iId = c.getColumnIndexOrThrow(P.CONTACT_ID)
             val iName = c.getColumnIndexOrThrow(P.DISPLAY_NAME_PRIMARY)
             val iNum = c.getColumnIndexOrThrow(P.NUMBER)
             val iStar = c.getColumnIndexOrThrow(P.STARRED)
+            val iThumb = c.getColumnIndexOrThrow(P.PHOTO_THUMBNAIL_URI)
+            val iPhoto = c.getColumnIndexOrThrow(P.PHOTO_URI)
             while (c.moveToNext()) {
                 val id = c.getLong(iId)
                 val name = c.getString(iName) ?: continue
                 val num = c.getString(iNum) ?: continue
-                if (c.getInt(iStar) == 1) starred += id
-                val entry = byId.getOrPut(id) { name to LinkedHashSet() }
+                val acc = byId.getOrPut(id) { Acc(name, c.getString(iThumb), c.getString(iPhoto)) }
+                if (c.getInt(iStar) == 1) acc.starred = true
                 // azonos szám különböző formázással csak egyszer jelenjen meg
-                if (entry.second.none { normalizeNumber(it) == normalizeNumber(num) }) entry.second += num
+                if (acc.numbers.none { normalizeNumber(it) == normalizeNumber(num) }) acc.numbers += num
             }
         }
-        return byId.map { (id, v) -> Contact(id, v.first, v.second.toList(), id in starred) }
+        return byId.map { (id, a) -> Contact(id, a.name, a.numbers.toList(), a.starred, a.thumb, a.photo) }
     }
 
     /** Kedvenc (csillagozott) állapot – a Samsung Névjegyekkel közös. */
@@ -115,13 +129,16 @@ object ContactsRepository {
         }
     }
 
-    fun lookupName(context: Context, number: String): String? {
-        if (number.isBlank() || !context.has(Manifest.permission.READ_CONTACTS)) return null
+    /** Hívó neve és (nagy felbontású) képe telefonszám alapján. */
+    fun lookup(context: Context, number: String): CallerInfo {
+        if (number.isBlank() || !context.has(Manifest.permission.READ_CONTACTS)) return CallerInfo(null, null)
         val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         return runCatching {
             context.contentResolver.query(
-                uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null
-            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-        }.getOrNull()
+                uri,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME, ContactsContract.PhoneLookup.PHOTO_URI),
+                null, null, null,
+            )?.use { c -> if (c.moveToFirst()) CallerInfo(c.getString(0), c.getString(1)) else null }
+        }.getOrNull() ?: CallerInfo(null, null)
     }
 }

@@ -80,6 +80,7 @@ import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.ContactsRepository
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.data.SettingsStore
+import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
@@ -148,7 +149,16 @@ private val TAB_ICONS = listOf(
 private fun PhoneApp(dialNumber: String, refreshTick: Int) {
     val context = LocalContext.current
     val settings by SettingsStore.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable {
+        mutableIntStateOf(
+            when (settings.startScreen) {
+                StartScreen.KEYPAD -> 0
+                StartScreen.RECENTS -> 1
+                StartScreen.CONTACTS -> 2
+                StartScreen.LAST -> settings.lastTab.coerceIn(0, 2)
+            }
+        )
+    }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     var isDefault by remember { mutableStateOf(CallActions.isDefaultDialer(context)) }
@@ -188,6 +198,8 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         calls = withContext(Dispatchers.IO) { CallLogRepository.load(context) }
         contacts = withContext(Dispatchers.IO) { ContactsRepository.load(context) }
     }
+
+    LaunchedEffect(tab) { SettingsStore.update { it.copy(lastTab = tab) } }
 
     BackHandler(enabled = showSettings) { showSettings = false }
 
@@ -237,12 +249,16 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         ) { t ->
             when (t) {
                 0 -> KeypadScreen(contacts, dialNumber, lastDialed)
-                1 -> RecentsScreen(calls, onChanged = { permTick++ })
+                1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions)
                 else -> ContactsScreen(
                     contacts,
                     showFavorites = settings.showFavorites,
                     favoritesView = settings.favoritesView,
+                    favoriteTap = settings.favoriteTap,
+                    favoritesOrder = settings.favoritesOrder,
+                    swipeEnabled = settings.swipeActions,
                     onFavoritesViewChange = { v -> SettingsStore.update { it.copy(favoritesView = v) } },
+                    onFavoritesOrderChange = { ids -> SettingsStore.update { it.copy(favoritesOrder = ids) } },
                     onChanged = { permTick++ },
                 )
             }

@@ -52,6 +52,7 @@ import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.LargeTitle
 import hu.zsphone.dialer.ui.RowDivider
 import hu.zsphone.dialer.ui.SectionLabel
+import hu.zsphone.dialer.ui.SwipeActions
 import hu.zsphone.dialer.ui.groupedCard
 import hu.zsphone.dialer.ui.theme.OneUi
 import java.text.SimpleDateFormat
@@ -74,7 +75,12 @@ private fun dayLabel(millis: Long): String {
 private val timeFmt = SimpleDateFormat("HH:mm", Locale("hu"))
 
 @Composable
-fun RecentsScreen(entries: List<CallLogEntry>, onChanged: () -> Unit, initiallyExpanded: Long? = null) {
+fun RecentsScreen(
+    entries: List<CallLogEntry>,
+    onChanged: () -> Unit,
+    initiallyExpanded: Long? = null,
+    swipeEnabled: Boolean = true,
+) {
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val groups = remember(entries) { entries.groupBy { dayLabel(it.date) }.toList() }
@@ -99,11 +105,17 @@ fun RecentsScreen(entries: List<CallLogEntry>, onChanged: () -> Unit, initiallyE
             item(key = "h_$label") { SectionLabel(label) }
             itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
                 Column(Modifier.groupedCard(i, list.size)) {
-                    RecentRow(
-                        e,
-                        expanded = expanded == e.id,
-                        onClick = { expanded = if (expanded == e.id) null else e.id },
-                    )
+                    SwipeActions(
+                        enabled = swipeEnabled && e.number.isNotBlank(),
+                        onCall = { CallActions.placeCall(context, e.number) },
+                        onMessage = { CallActions.sendSms(context, e.number) },
+                    ) {
+                        RecentRow(
+                            e,
+                            expanded = expanded == e.id,
+                            onClick = { expanded = if (expanded == e.id) null else e.id },
+                        )
+                    }
                     AnimatedVisibility(expanded == e.id) {
                         Row(
                             Modifier
@@ -146,7 +158,7 @@ private fun RecentRow(e: CallLogEntry, expanded: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(e.name, e.name ?: e.number)
+        Avatar(e.name, e.name ?: e.number, photoUri = e.photoUri)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(

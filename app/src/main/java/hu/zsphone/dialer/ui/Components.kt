@@ -22,22 +22,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.ui.theme.OneUi
 
-/** Kör alakú avatar a név kezdőbetűjével (vagy ember ikonnal, ha nincs név). */
+/** Kör alakú avatar: névjegykép, ha van; különben kezdőbetű vagy ember ikon. */
 @Composable
-fun Avatar(name: String?, key: String, size: Dp = 44.dp) {
+fun Avatar(name: String?, key: String, size: Dp = 44.dp, photoUri: String? = null, shape: Shape = CircleShape) {
     Box(
         modifier = Modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(shape)
             .background(OneUi.avatarColor(key)),
         contentAlignment = Alignment.Center,
     ) {
+        AvatarFallback(name, size)
+        if (photoUri != null) {
+            AsyncImage(
+                model = photoUri,
+                contentDescription = name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvatarFallback(name: String?, size: Dp) {
+    run {
         val initial = name?.trim()?.firstOrNull { it.isLetter() }?.uppercaseChar()
         if (initial != null) {
             Text(

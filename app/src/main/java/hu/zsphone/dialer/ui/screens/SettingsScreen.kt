@@ -31,7 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.AppSettings
+import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.data.InCallPhoto
+import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
@@ -64,56 +67,63 @@ fun SettingsScreen(
 
         item { SectionLabel("Megjelenés") }
         item {
-            Column(Modifier.groupedCard(0, 3)) {
-                ChoiceRow(
-                    "Téma",
-                    listOf("Rendszer", "Világos", "Sötét"),
-                    settings.themeMode.ordinal,
-                ) { i -> onChange { it.copy(themeMode = ThemeMode.entries[i]) } }
+            Card {
+                ChoiceRow("Téma", listOf("Rendszer", "Világos", "Sötét"), settings.themeMode.ordinal) { i ->
+                    onChange { it.copy(themeMode = ThemeMode.entries[i]) }
+                }
                 RowDivider()
-            }
-        }
-        item {
-            Column(Modifier.groupedCard(1, 3)) {
-                ChoiceRow(
-                    "Alsó navigáció",
-                    listOf("Szöveg", "Ikonok", "Ikon + szöveg"),
-                    settings.navStyle.ordinal,
-                ) { i -> onChange { it.copy(navStyle = NavStyle.entries[i]) } }
+                ChoiceRow("Alsó navigáció", listOf("Szöveg", "Ikonok", "Ikon + szöveg"), settings.navStyle.ordinal) { i ->
+                    onChange { it.copy(navStyle = NavStyle.entries[i]) }
+                }
                 RowDivider()
-            }
-        }
-        item {
-            Column(Modifier.groupedCard(2, 3)) {
+                ChoiceRow("Lapváltási animáció", listOf("Nincs", "Csúsztatás", "Áttűnés"), settings.tabAnimation.ordinal) { i ->
+                    onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
+                }
+                RowDivider()
                 ChoiceRow(
-                    "Lapváltási animáció",
-                    listOf("Nincs", "Csúsztatás", "Áttűnés"),
-                    settings.tabAnimation.ordinal,
-                ) { i -> onChange { it.copy(tabAnimation = TabAnimation.entries[i]) } }
+                    "Indításkor megnyíló lap",
+                    listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utolsó"),
+                    settings.startScreen.ordinal,
+                ) { i -> onChange { it.copy(startScreen = StartScreen.entries[i]) } }
             }
         }
 
-        item { SectionLabel("Névjegyek") }
+        item { SectionLabel("Névjegyek és előzmények") }
         item {
-            Column(Modifier.groupedCard(0, 2)) {
+            Card {
+                SwitchRow(
+                    "Elhúzás híváshoz és üzenethez",
+                    "Jobbra húzva hív, balra húzva üzenetet ír",
+                    settings.swipeActions,
+                ) { v -> onChange { it.copy(swipeActions = v) } }
+                RowDivider()
                 SwitchRow("Kedvencek megjelenítése", "A Névjegyek lap tetején", settings.showFavorites) { v ->
                     onChange { it.copy(showFavorites = v) }
                 }
                 RowDivider()
-            }
-        }
-        item {
-            Column(Modifier.groupedCard(1, 2)) {
                 ChoiceRow(
-                    "Kedvencek nézete",
-                    listOf("Lista", "Ikonok"),
-                    settings.favoritesView.ordinal,
-                    enabled = settings.showFavorites,
+                    "Kedvencek nézete", listOf("Lista", "Ikonok"),
+                    settings.favoritesView.ordinal, enabled = settings.showFavorites,
                 ) { i -> onChange { it.copy(favoritesView = FavoritesView.entries[i]) } }
+                RowDivider()
+                ChoiceRow(
+                    "Kedvenc érintésekor", listOf("Hívás", "Üzenet", "Adatok"),
+                    settings.favoriteTap.ordinal, enabled = settings.showFavorites,
+                ) { i -> onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) } }
             }
         }
 
         item { SectionLabel("Hívások") }
+        item {
+            Card {
+                ChoiceRow(
+                    "Névjegykép a hívásképernyőn",
+                    listOf("Ikon", "Kis kép", "Nagy kép", "Teljes"),
+                    settings.inCallPhoto.ordinal,
+                ) { i -> onChange { it.copy(inCallPhoto = InCallPhoto.entries[i]) } }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
         item {
             Column(Modifier.groupedCard(0, 2)) {
                 Column(
@@ -143,6 +153,11 @@ fun SettingsScreen(
     }
 }
 
+@Composable
+private fun Card(content: @Composable () -> Unit) {
+    Column(Modifier.groupedCard(0, 1)) { content() }
+}
+
 /** Cím + One UI-szerű „pirula” választógombok. */
 @Composable
 private fun ChoiceRow(
@@ -167,7 +182,7 @@ private fun ChoiceRow(
                 val active = i == selected
                 Text(
                     label,
-                    fontSize = 14.sp,
+                    fontSize = if (options.size > 3) 12.sp else 14.sp,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     color = (if (active) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha),
                     maxLines = 1,

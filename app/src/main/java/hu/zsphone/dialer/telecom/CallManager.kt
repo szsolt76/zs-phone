@@ -5,6 +5,7 @@ import android.os.Build
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.VideoProfile
+import hu.zsphone.dialer.data.CallerInfo
 import hu.zsphone.dialer.data.ContactsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ data class CallUi(
     val connectTimeMillis: Long,
     val canHold: Boolean,
     val callCount: Int,
+    val photoUri: String? = null,
 )
 
 /**
@@ -28,7 +30,7 @@ object CallManager {
     @Volatile var service: CallService? = null
 
     private val calls = mutableListOf<Call>()
-    private val names = mutableMapOf<Call, String?>()
+    private val info = mutableMapOf<Call, CallerInfo>()
 
     private val _primary = MutableStateFlow<CallUi?>(null)
     val primary: StateFlow<CallUi?> = _primary.asStateFlow()
@@ -54,7 +56,7 @@ object CallManager {
 
     fun onCallAdded(context: Context, call: Call) {
         calls += call
-        names[call] = ContactsRepository.lookupName(context, numberOf(call))
+        info[call] = ContactsRepository.lookup(context, numberOf(call))
         call.registerCallback(callback)
         publish()
     }
@@ -62,7 +64,7 @@ object CallManager {
     fun onCallRemoved(call: Call) {
         call.unregisterCallback(callback)
         calls -= call
-        names -= call
+        info -= call
         publish()
     }
 
@@ -79,11 +81,12 @@ object CallManager {
                 state = stateOf(it),
                 number = numberOf(it),
                 name = contactName?.takeIf { n -> n.isNotBlank() }
-                    ?: names[it]
+                    ?: info[it]?.name
                     ?: d.callerDisplayName?.takeIf { n -> n.isNotBlank() },
                 connectTimeMillis = d.connectTimeMillis,
                 canHold = d.can(Call.Details.CAPABILITY_HOLD),
                 callCount = calls.size,
+                photoUri = info[it]?.photoUri,
             )
         }
         service?.let { CallNotifications.update(it, _primary.value) }

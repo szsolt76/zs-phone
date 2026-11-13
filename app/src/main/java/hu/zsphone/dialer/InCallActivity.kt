@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.zsphone.dialer.data.SettingsStore
 import hu.zsphone.dialer.telecom.CallManager
 import hu.zsphone.dialer.telecom.CallUi
 import hu.zsphone.dialer.ui.screens.InCallScreen
@@ -38,8 +39,10 @@ class InCallActivity : ComponentActivity() {
             proximity = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "zsphone:proximity")
         }
 
+        SettingsStore.init(this)
         setContent {
             ZsPhoneTheme(dark = true) {
+                val settings by SettingsStore.state.collectAsStateWithLifecycle()
                 val current by CallManager.primary.collectAsStateWithLifecycle()
                 val audio by CallManager.audio.collectAsStateWithLifecycle()
                 var last by remember { mutableStateOf<CallUi?>(null) }
@@ -74,6 +77,7 @@ class InCallActivity : ComponentActivity() {
                         onAddCall = {
                             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
+                        photoStyle = settings.inCallPhoto,
                     )
                 }
             }
