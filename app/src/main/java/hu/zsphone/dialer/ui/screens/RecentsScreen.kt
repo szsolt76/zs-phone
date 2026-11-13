@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.text.font.FontWeight
+import hu.zsphone.dialer.data.CallLogRepository
 import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.foldText
 import hu.zsphone.dialer.data.matchKey
@@ -111,7 +112,16 @@ fun RecentsScreen(
             if (c == null) e else e.copy(name = e.name ?: c.name, photoUri = e.photoUri ?: c.photoThumbUri ?: c.photoUri)
         }
     }
-    val missedCount = remember(resolved) { resolved.count { it.type == CallLog.Calls.MISSED_TYPE } }
+    // Csak a még meg nem nézett (új) nem fogadott hívásokat számoljuk; nullázható
+    var clearedLocally by remember(entries) { mutableStateOf(false) }
+    val missedCount = remember(resolved, clearedLocally) {
+        if (clearedLocally) 0 else resolved.count { it.type == CallLog.Calls.MISSED_TYPE && it.isNew }
+    }
+    val resetMissed = {
+        clearedLocally = true
+        CallLogRepository.markMissedRead(context)
+        onChanged()
+    }
     val filtered = remember(resolved, filter, query) {
         val q = query.trim()
         val digits = matchKey(q)
@@ -137,7 +147,7 @@ fun RecentsScreen(
             TextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Keresés név vagy szám alapján") },
+                placeholder = { Text("Keresés", maxLines = 1) },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Törlés") }
@@ -164,7 +174,13 @@ fun RecentsScreen(
                         label = f.label,
                         selected = filter == f,
                         badge = if (f == CallFilter.MISSED && missedCount > 0) missedCount else null,
+                        onBadgeClick = resetMissed,
                     ) { filter = f; expanded = null }
+                }
+                if (missedCount > 0) {
+                    item {
+                        FilterPill(label = "✓ Mind olvasott", selected = false, onClick = resetMissed)
+                    }
                 }
             }
         }
@@ -297,7 +313,13 @@ enum class CallFilter(val label: String) {
 
 /** One UI-szerű szűrő „pirula”, opcionális darabszám-jelvénnyel. */
 @Composable
-fun FilterPill(label: String, selected: Boolean, badge: Int? = null, onClick: () -> Unit) {
+fun FilterPill(
+    label: String,
+    selected: Boolean,
+    badge: Int? = null,
+    onBadgeClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val bg = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface
     val fg = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface
     Row(
@@ -315,6 +337,7 @@ fun FilterPill(label: String, selected: Boolean, badge: Int? = null, onClick: ()
                 Modifier
                     .clip(CircleShape)
                     .background(OneUi.Missed)
+                    .then(if (onBadgeClick != null) Modifier.clickable(onClick = onBadgeClick) else Modifier)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(badge.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Normal) }

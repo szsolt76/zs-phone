@@ -46,6 +46,8 @@ data class AppSettings(
     val customAvatarPath: String? = null,
     /** Levelezőalkalmazás csomagneve; null = mindig kérdezzen. */
     val emailPackage: String? = null,
+    /** A kijelző legmagasabb frissítési gyakoriságának kérése (pl. 120 Hz). */
+    val highRefreshRate: Boolean = true,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -75,6 +77,7 @@ object SettingsStore {
             avatarStyle = p.enum("avatar_style", AvatarStyle.INITIAL),
             customAvatarPath = p.getString("avatar_path", null),
             emailPackage = p.getString("email_pkg", null),
+            highRefreshRate = p.getBoolean("high_refresh", true),
         )
     }
 
@@ -98,6 +101,7 @@ object SettingsStore {
             ?.putString("avatar_style", s.avatarStyle.name)
             ?.putString("avatar_path", s.customAvatarPath)
             ?.putString("email_pkg", s.emailPackage)
+            ?.putBoolean("high_refresh", s.highRefreshRate)
             ?.apply()
     }
 

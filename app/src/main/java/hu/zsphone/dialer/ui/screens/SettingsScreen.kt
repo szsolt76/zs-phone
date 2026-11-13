@@ -211,6 +211,16 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    section("Teljesítmény")
+                    item {
+                        Group {
+                            SwitchRow(
+                                "Folyamatos görgetés (120 Hz)",
+                                "A kijelző legmagasabb frissítési gyakoriságát használja",
+                                settings.highRefreshRate,
+                            ) { v -> onChange { it.copy(highRefreshRate = v) } }
+                        }
+                    }
                     radioSection("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
                         onChange { it.copy(navStyle = NavStyle.entries[i]) }
                     }

@@ -94,6 +94,7 @@ import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
+import hu.zsphone.dialer.util.applyRefreshRate
 import hu.zsphone.dialer.telecom.CallNotifications
 import hu.zsphone.dialer.ui.AvatarDefault
 import hu.zsphone.dialer.ui.LocalAvatarDefault
@@ -131,6 +132,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            LaunchedEffect(settings.highRefreshRate) { applyRefreshRate(settings.highRefreshRate) }
             // Állapotsor-ikonok színe a kényszerített témához igazodjon
             LaunchedEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)

@@ -17,6 +17,8 @@ data class CallLogEntry(
     val date: Long,
     val duration: Long,
     val photoUri: String? = null,
+    /** Még meg nem nézett hívás (nem fogadott hívás számlálóhoz). */
+    val isNew: Boolean = false,
 )
 
 data class Contact(
@@ -61,7 +63,7 @@ object CallLogRepository {
             arrayOf(
                 CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME,
                 CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION,
-                CallLog.Calls.CACHED_PHOTO_URI,
+                CallLog.Calls.CACHED_PHOTO_URI, CallLog.Calls.NEW,
             ),
             null, null, "${CallLog.Calls.DATE} DESC",
         )?.use { c ->
@@ -72,6 +74,7 @@ object CallLogRepository {
             val iDate = c.getColumnIndexOrThrow(CallLog.Calls.DATE)
             val iDur = c.getColumnIndexOrThrow(CallLog.Calls.DURATION)
             val iPhoto = c.getColumnIndexOrThrow(CallLog.Calls.CACHED_PHOTO_URI)
+            val iNew = c.getColumnIndexOrThrow(CallLog.Calls.NEW)
             while (c.moveToNext() && out.size < limit) {
                 out += CallLogEntry(
                     id = c.getLong(iId),
@@ -81,10 +84,32 @@ object CallLogRepository {
                     date = c.getLong(iDate),
                     duration = c.getLong(iDur),
                     photoUri = c.getString(iPhoto)?.takeIf { it.isNotBlank() },
+                    isNew = c.getInt(iNew) == 1,
                 )
             }
         }
         return out
+    }
+
+    /** Nem fogadott hívások olvasottnak jelölése + a rendszer értesítésének törlése. */
+    fun markMissedRead(context: Context) {
+        if (context.has(Manifest.permission.WRITE_CALL_LOG)) {
+            runCatching {
+                val values = android.content.ContentValues().apply {
+                    put(CallLog.Calls.NEW, 0)
+                    put(CallLog.Calls.IS_READ, 1)
+                }
+                context.contentResolver.update(
+                    CallLog.Calls.CONTENT_URI, values,
+                    "${CallLog.Calls.TYPE}=? AND ${CallLog.Calls.NEW}=1",
+                    arrayOf(CallLog.Calls.MISSED_TYPE.toString()),
+                )
+            }
+        }
+        // Alapértelmezett tárcsázóként törölhetjük a nem fogadott hívás értesítést
+        runCatching {
+            context.getSystemService(android.telecom.TelecomManager::class.java).cancelMissedCallsNotification()
+        }
     }
 
     fun delete(context: Context, id: Long) {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.zsphone.dialer.data.SettingsStore
+import hu.zsphone.dialer.util.applyRefreshRate
 import hu.zsphone.dialer.telecom.CallManager
 import hu.zsphone.dialer.telecom.CallUi
 import hu.zsphone.dialer.ui.screens.InCallScreen
@@ -40,6 +41,7 @@ class InCallActivity : ComponentActivity() {
         }
 
         SettingsStore.init(this)
+        applyRefreshRate(SettingsStore.state.value.highRefreshRate)
         setContent {
             InCallTheme {
                 val settings by SettingsStore.state.collectAsStateWithLifecycle()
