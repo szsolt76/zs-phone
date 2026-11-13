@@ -77,7 +77,7 @@ fun LargeTitle(title: String, subtitle: String? = null) {
     Column(
         Modifier
             .fillMaxWidth()
-            .height(200.dp)
+            .height(160.dp)
             .padding(horizontal = 28.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Bottom,
     ) {

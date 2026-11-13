@@ -22,6 +22,7 @@ data class Contact(
     val id: Long,
     val name: String,
     val numbers: List<String>,
+    val starred: Boolean = false,
 )
 
 fun normalizeNumber(n: String): String = n.filter { it.isDigit() || it == '+' }
@@ -71,24 +72,41 @@ object ContactsRepository {
     fun load(context: Context): List<Contact> {
         if (!context.has(Manifest.permission.READ_CONTACTS)) return emptyList()
         val byId = LinkedHashMap<Long, Pair<String, LinkedHashSet<String>>>()
+        val starred = HashSet<Long>()
         context.contentResolver.query(
             P.CONTENT_URI,
-            arrayOf(P.CONTACT_ID, P.DISPLAY_NAME_PRIMARY, P.NUMBER),
+            arrayOf(P.CONTACT_ID, P.DISPLAY_NAME_PRIMARY, P.NUMBER, P.STARRED),
             null, null, "${P.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ASC",
         )?.use { c ->
             val iId = c.getColumnIndexOrThrow(P.CONTACT_ID)
             val iName = c.getColumnIndexOrThrow(P.DISPLAY_NAME_PRIMARY)
             val iNum = c.getColumnIndexOrThrow(P.NUMBER)
+            val iStar = c.getColumnIndexOrThrow(P.STARRED)
             while (c.moveToNext()) {
                 val id = c.getLong(iId)
                 val name = c.getString(iName) ?: continue
                 val num = c.getString(iNum) ?: continue
+                if (c.getInt(iStar) == 1) starred += id
                 val entry = byId.getOrPut(id) { name to LinkedHashSet() }
                 // azonos szám különböző formázással csak egyszer jelenjen meg
                 if (entry.second.none { normalizeNumber(it) == normalizeNumber(num) }) entry.second += num
             }
         }
-        return byId.map { (id, v) -> Contact(id, v.first, v.second.toList()) }
+        return byId.map { (id, v) -> Contact(id, v.first, v.second.toList(), id in starred) }
+    }
+
+    /** Kedvenc (csillagozott) állapot – a Samsung Névjegyekkel közös. */
+    fun setStarred(context: Context, contactId: Long, starred: Boolean) {
+        if (!context.has(Manifest.permission.WRITE_CONTACTS)) return
+        val values = android.content.ContentValues().apply {
+            put(ContactsContract.Contacts.STARRED, if (starred) 1 else 0)
+        }
+        runCatching {
+            context.contentResolver.update(
+                Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, contactId.toString()),
+                values, null, null,
+            )
+        }
     }
 
     fun lookupName(context: Context, number: String): String? {

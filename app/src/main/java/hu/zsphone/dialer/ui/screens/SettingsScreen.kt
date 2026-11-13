@@ -1,0 +1,208 @@
+package hu.zsphone.dialer.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import hu.zsphone.dialer.data.AppSettings
+import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.data.NavStyle
+import hu.zsphone.dialer.data.TabAnimation
+import hu.zsphone.dialer.data.ThemeMode
+import hu.zsphone.dialer.ui.LargeTitle
+import hu.zsphone.dialer.ui.RowDivider
+import hu.zsphone.dialer.ui.SectionLabel
+import hu.zsphone.dialer.ui.groupedCard
+
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    isDefaultDialer: Boolean,
+    versionName: String,
+    onChange: ((AppSettings) -> AppSettings) -> Unit,
+    onRequestDefault: () -> Unit,
+    onBack: () -> Unit,
+) {
+    LazyColumn(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(bottom = 32.dp),
+    ) {
+        item {
+            IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Vissza", tint = MaterialTheme.colorScheme.onBackground)
+            }
+        }
+        item { LargeTitle("Beállítások") }
+
+        item { SectionLabel("Megjelenés") }
+        item {
+            Column(Modifier.groupedCard(0, 3)) {
+                ChoiceRow(
+                    "Téma",
+                    listOf("Rendszer", "Világos", "Sötét"),
+                    settings.themeMode.ordinal,
+                ) { i -> onChange { it.copy(themeMode = ThemeMode.entries[i]) } }
+                RowDivider()
+            }
+        }
+        item {
+            Column(Modifier.groupedCard(1, 3)) {
+                ChoiceRow(
+                    "Alsó navigáció",
+                    listOf("Szöveg", "Ikonok", "Ikon + szöveg"),
+                    settings.navStyle.ordinal,
+                ) { i -> onChange { it.copy(navStyle = NavStyle.entries[i]) } }
+                RowDivider()
+            }
+        }
+        item {
+            Column(Modifier.groupedCard(2, 3)) {
+                ChoiceRow(
+                    "Lapváltási animáció",
+                    listOf("Nincs", "Csúsztatás", "Áttűnés"),
+                    settings.tabAnimation.ordinal,
+                ) { i -> onChange { it.copy(tabAnimation = TabAnimation.entries[i]) } }
+            }
+        }
+
+        item { SectionLabel("Névjegyek") }
+        item {
+            Column(Modifier.groupedCard(0, 2)) {
+                SwitchRow("Kedvencek megjelenítése", "A Névjegyek lap tetején", settings.showFavorites) { v ->
+                    onChange { it.copy(showFavorites = v) }
+                }
+                RowDivider()
+            }
+        }
+        item {
+            Column(Modifier.groupedCard(1, 2)) {
+                ChoiceRow(
+                    "Kedvencek nézete",
+                    listOf("Lista", "Ikonok"),
+                    settings.favoritesView.ordinal,
+                    enabled = settings.showFavorites,
+                ) { i -> onChange { it.copy(favoritesView = FavoritesView.entries[i]) } }
+            }
+        }
+
+        item { SectionLabel("Hívások") }
+        item {
+            Column(Modifier.groupedCard(0, 2)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isDefaultDialer, onClick = onRequestDefault)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                ) {
+                    Text("Alapértelmezett telefonalkalmazás", fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        if (isDefaultDialer) "Beállítva" else "Nincs beállítva – koppints ide",
+                        fontSize = 13.sp,
+                        color = if (isDefaultDialer) MaterialTheme.colorScheme.primary else Color(0xFFE53935),
+                    )
+                }
+                RowDivider()
+            }
+        }
+        item {
+            Column(Modifier.groupedCard(1, 2)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text("Névjegy", fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Zs Phone $versionName", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** Cím + One UI-szerű „pirula” választógombok. */
+@Composable
+private fun ChoiceRow(
+    title: String,
+    options: List<String>,
+    selected: Int,
+    enabled: Boolean = true,
+    onSelect: (Int) -> Unit,
+) {
+    val alpha = if (enabled) 1f else 0.4f
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Text(title, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+        ) {
+            options.forEachIndexed { i, label ->
+                val active = i == selected
+                Text(
+                    label,
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = (if (active) Color.White else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha),
+                    maxLines = 1,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(3.dp)
+                        .clip(RoundedCornerShape(17.dp))
+                        .background(if (active) MaterialTheme.colorScheme.primary.copy(alpha = alpha) else Color.Transparent)
+                        .clickable(enabled = enabled) { onSelect(i) }
+                        .padding(vertical = 8.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary),
+        )
+    }
+}

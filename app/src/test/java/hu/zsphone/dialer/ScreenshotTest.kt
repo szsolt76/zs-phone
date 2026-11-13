@@ -2,7 +2,6 @@ package hu.zsphone.dialer
 
 import android.provider.CallLog
 import android.telecom.Call
-import android.telecom.CallAudioState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,11 @@ import androidx.compose.ui.Modifier
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import hu.zsphone.dialer.data.CallLogEntry
+import hu.zsphone.dialer.data.AppSettings
 import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.data.NavStyle
+import hu.zsphone.dialer.ui.screens.SettingsScreen
 import hu.zsphone.dialer.telecom.CallUi
 import hu.zsphone.dialer.ui.screens.ContactsScreen
 import hu.zsphone.dialer.ui.screens.InCallScreen
@@ -36,14 +39,14 @@ class ScreenshotTest {
     )
 
     private val contacts = listOf(
-        Contact(1, "Anya", listOf("+36 30 123 4567")),
-        Contact(2, "Bence", listOf("+36 20 555 1234")),
+        Contact(1, "Anya", listOf("+36 30 123 4567"), starred = true),
+        Contact(2, "Bence", listOf("+36 20 555 1234"), starred = true),
         Contact(3, "Dr. Kovács Éva", listOf("+36 1 234 5678")),
-        Contact(4, "Edit", listOf("+36 70 987 6543")),
+        Contact(4, "Edit", listOf("+36 70 987 6543"), starred = true),
         Contact(5, "Gábor munka", listOf("+36 30 111 2222")),
-        Contact(6, "Kati", listOf("+36 20 333 4444")),
+        Contact(6, "Kati", listOf("+36 20 333 4444"), starred = true),
         Contact(7, "Kovács Péter", listOf("+36 30 123 9999", "+36 1 456 7890")),
-        Contact(8, "Lili", listOf("+36 70 222 3333")),
+        Contact(8, "Lili", listOf("+36 70 222 3333"), starred = true),
         Contact(9, "Szerviz", listOf("+36 1 800 8000")),
     )
 
@@ -60,11 +63,16 @@ class ScreenshotTest {
     )
 
     @Composable
-    private fun Frame(tab: Int, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun Frame(
+        tab: Int,
+        dark: Boolean = false,
+        nav: NavStyle = NavStyle.TEXT,
+        content: @Composable () -> Unit,
+    ) {
         ZsPhoneTheme(dark = dark) {
             Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 Box(Modifier.weight(1f)) { content() }
-                BottomTabs(tab) {}
+                BottomTabs(tab, nav) {}
             }
         }
     }
@@ -85,8 +93,30 @@ class ScreenshotTest {
         Frame(1, dark = true) { RecentsScreen(calls, onChanged = {}) }
     }
 
-    @Test fun contacts() = paparazzi.snapshot {
-        Frame(2) { ContactsScreen(contacts) }
+    @Test fun contacts_favorites_grid() = paparazzi.snapshot {
+        Frame(2, nav = NavStyle.ICONS_AND_TEXT) { ContactsScreen(contacts, favoritesView = FavoritesView.GRID) }
+    }
+
+    @Test fun contacts_favorites_list() = paparazzi.snapshot {
+        Frame(2, nav = NavStyle.ICONS) { ContactsScreen(contacts, favoritesView = FavoritesView.LIST) }
+    }
+
+    @Test fun keypad_dark_icons() = paparazzi.snapshot {
+        Frame(0, dark = true, nav = NavStyle.ICONS_AND_TEXT) { KeypadScreen(contacts, "", null) }
+    }
+
+    @Test fun settings() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.2.0",
+                onChange = {}, onRequestDefault = {}, onBack = {})
+        }
+    }
+
+    @Test fun settings_dark() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            SettingsScreen(AppSettings(), isDefaultDialer = false, versionName = "0.2.0",
+                onChange = {}, onRequestDefault = {}, onBack = {})
+        }
     }
 
     @Test fun incall_ringing() = paparazzi.snapshot {
@@ -105,8 +135,7 @@ class ScreenshotTest {
             InCallScreen(
                 ui = CallUi(Call.STATE_ACTIVE, "+36 20 555 1234", "Bence", 0, true, 1),
                 ended = false,
-                audio = CallAudioState(true, CallAudioState.ROUTE_SPEAKER,
-                    CallAudioState.ROUTE_SPEAKER or CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_BLUETOOTH),
+                audio = null, // CallAudioState nem példányosítható a renderelőben
                 onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
                 onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
             )

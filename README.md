@@ -16,7 +16,9 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
   aktív hívásnál hangszóró, némítás, billentyűzet (DTMF), tartás, Bluetooth, hívás hozzáadása, bontás;
   hívásidő-számláló, közelségérzékelő (fülhöz tartva sötét kijelző).
 - **Értesítések**: teljes képernyős bejövő hívás (zárolt képernyőn is), Fogadás / Elutasítás / Bontás gombokkal.
-- Világos és sötét téma a rendszer beállítása szerint.
+- **Kedvencek**: a csillagozott névjegyek a Névjegyek lap tetején, lista vagy ikonos rács nézetben.
+- **Beállítások** (⋮ menü): téma (rendszer / világos / sötét), alsó navigáció (szöveg / ikonok / ikon + szöveg),
+  lapváltási animáció (nincs / csúsztatás / áttűnés), kedvencek megjelenítése és nézete.
 
 ## Telepítés
 
@@ -57,7 +59,7 @@ app/src/main/java/hu/zsphone/dialer/
 ## Tervek
 
 - [ ] Konferenciahívás, hívásváltás két hívás között
-- [ ] Kedvencek, gyorstárcsázás (hosszú nyomás 2–9)
+- [ ] Gyorstárcsázás (hosszú nyomás 2–9)
 - [ ] Hívásblokkolás (CallScreeningService)
 - [ ] Hívásfelvétel (Samsungon rendszerjogosultság kell hozzá)
 - [ ] Összecsukódó nagy címsor görgetéskor, One UI animációk
