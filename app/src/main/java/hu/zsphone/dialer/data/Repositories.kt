@@ -27,6 +27,12 @@ data class Contact(
 
 fun normalizeNumber(n: String): String = n.filter { it.isDigit() || it == '+' }
 
+/** Kereséshez: +36… és 06… ugyanannak számítson (magyar belföldi előtag). */
+fun matchKey(n: String): String {
+    val d = normalizeNumber(n).removePrefix("+")
+    return if (d.startsWith("06")) "36" + d.drop(2) else d
+}
+
 private fun Context.has(permission: String) =
     ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 

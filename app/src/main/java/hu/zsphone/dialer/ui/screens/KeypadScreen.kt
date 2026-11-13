@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.matchKey
 import hu.zsphone.dialer.data.normalizeNumber
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
@@ -80,10 +81,10 @@ fun KeypadScreen(
     DisposableEffect(Unit) { onDispose { tone?.release() } }
 
     val matches = remember(number, contacts) {
-        val digits = normalizeNumber(number)
+        val digits = matchKey(number)
         if (digits.length < 2) emptyList()
         else contacts.mapNotNull { c ->
-            c.numbers.firstOrNull { normalizeNumber(it).contains(digits) }?.let { c to it }
+            c.numbers.firstOrNull { matchKey(it).contains(digits) }?.let { c to it }
         }.take(3)
     }
 

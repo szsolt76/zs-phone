@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.ContactsRepository
 import hu.zsphone.dialer.data.FavoritesView
-import hu.zsphone.dialer.data.normalizeNumber
+import hu.zsphone.dialer.data.matchKey
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.LargeTitle
@@ -87,10 +87,10 @@ fun ContactsScreen(
         val q = query.trim()
         if (q.isEmpty()) contacts
         else {
-            val digits = normalizeNumber(q)
+            val digits = matchKey(q)
             contacts.filter { c ->
                 c.name.contains(q, ignoreCase = true) ||
-                    (digits.length >= 2 && c.numbers.any { normalizeNumber(it).contains(digits) })
+                    (digits.length >= 2 && digits.all { it.isDigit() } && c.numbers.any { matchKey(it).contains(digits) })
             }
         }
     }
