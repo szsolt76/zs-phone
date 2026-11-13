@@ -63,7 +63,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,6 +93,12 @@ import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.telecom.CallNotifications
 import hu.zsphone.dialer.ui.LocalNavOverlay
+import hu.zsphone.dialer.data.ContactEditor
+import hu.zsphone.dialer.ui.screens.ContactDetailRoute
+import hu.zsphone.dialer.ui.screens.ContactEditRoute
+import hu.zsphone.dialer.ui.screens.ContactNav
+import hu.zsphone.dialer.ui.screens.ContactRoute
+import hu.zsphone.dialer.ui.screens.LocalContactNav
 import hu.zsphone.dialer.ui.screens.ContactsScreen
 import hu.zsphone.dialer.ui.screens.KeypadScreen
 import hu.zsphone.dialer.ui.screens.RecentsScreen
@@ -98,6 +106,7 @@ import hu.zsphone.dialer.ui.screens.SettingsScreen
 import hu.zsphone.dialer.ui.theme.OneUi
 import hu.zsphone.dialer.ui.theme.ZsPhoneTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -214,8 +223,27 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
 
     BackHandler(enabled = showSettings) { showSettings = false }
 
+    // ---- Névjegy-oldalak (adatlap / szerkesztő) veremként ----
+    val scope = rememberCoroutineScope()
+    val routes = remember { mutableStateListOf<ContactRoute>() }
+    var contactReload by remember { mutableIntStateOf(0) }
+    val contactNav = remember {
+        ContactNav(
+            openDetail = { id -> routes += ContactRoute.Detail(id) },
+            openDetailByNumber = { n ->
+                scope.launch {
+                    val id = withContext(Dispatchers.IO) { ContactEditor.findContactId(context, n) }
+                    if (id != null) routes += ContactRoute.Detail(id)
+                }
+            },
+            openEditor = { id, n -> routes += ContactRoute.Edit(id, n) },
+        )
+    }
+    BackHandler(enabled = routes.isNotEmpty()) { routes.removeAt(routes.lastIndex) }
+
     val lastDialed = calls.firstOrNull { it.type == CallLog.Calls.OUTGOING_TYPE }?.number
 
+    CompositionLocalProvider(LocalContactNav provides contactNav) {
     Column(
         Modifier
             .fillMaxSize()
@@ -223,6 +251,34 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
+        when (val r = routes.lastOrNull()) {
+            is ContactRoute.Detail -> {
+                ContactDetailRoute(
+                    contactId = r.contactId,
+                    reloadTick = contactReload,
+                    onBack = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
+                    onEdit = { routes += ContactRoute.Edit(r.contactId, null) },
+                    onDeleted = { routes.clear(); permTick++ },
+                    onChanged = { permTick++ },
+                )
+                return@Column
+            }
+            is ContactRoute.Edit -> {
+                ContactEditRoute(
+                    contactId = r.contactId,
+                    prefillNumber = r.prefillNumber,
+                    onCancel = { if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex) },
+                    onSaved = { newId ->
+                        if (routes.isNotEmpty()) routes.removeAt(routes.lastIndex)
+                        permTick++
+                        contactReload++
+                        if (r.contactId == null && newId != null) routes += ContactRoute.Detail(newId)
+                    },
+                )
+                return@Column
+            }
+            null -> Unit
+        }
         if (showSettings) {
             SettingsScreen(
                 settings = settings,
@@ -298,6 +354,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
             }
         }
         if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+    }
     }
 }
 

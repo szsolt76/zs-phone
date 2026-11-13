@@ -86,6 +86,7 @@ fun FavoritesSection(
     onChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val contactNav = LocalContactNav.current
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val grid = view == FavoritesView.GRID
@@ -205,7 +206,7 @@ fun FavoritesSection(
                             expandedId = null
                             onChanged()
                         }
-                        ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { CallActions.openContact(context, pc.id) }
+                        ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { contactNav.openDetail(pc.id) }
                     }
                 }
             }
@@ -295,6 +296,7 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
 @Composable
 private fun ListRow(c: Contact, onClick: () -> Unit) {
     val context = LocalContext.current
+    val contactNav = LocalContactNav.current
     Row(
         Modifier
             .fillMaxWidth()

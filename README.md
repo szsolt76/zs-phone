@@ -18,7 +18,8 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
 - **Értesítések**: teljes képernyős bejövő hívás (zárolt képernyőn is), Fogadás / Elutasítás / Bontás gombokkal.
 - **Kedvencek**: a csillagozott névjegyek a Névjegyek lap tetején, lista vagy ikonos rács nézetben, átrendezhetők; érintésre hívás / üzenet / adatok.
 - **Elhúzás**: listasoron jobbra húzva hívás, balra húzva üzenet.
-- **Névjegyképek** mindenhol; a hívásképernyőn ikon / kis kép / nagy kép / teljes képernyő.
+- **Névjegykezelés az appon belül**: adatlap, új névjegy, szerkesztés (kép, több szám/e-mail, cég, cím, születésnap, megjegyzés), törlés.
+- **Névjegyképek** mindenhol; a hívásképernyőn ikon / kis kép / nagy kép / teljes képernyő / félképernyős átmenetes.
 - **Indításkor megnyíló lap** választható (vagy az utoljára használt).
 - **Beállítások** (⋮ menü): téma (rendszer / világos / sötét), alsó navigáció (szöveg / ikonok / ikon + szöveg),
   lapváltási animáció (nincs / csúsztatás / áttűnés), kedvencek megjelenítése és nézete.

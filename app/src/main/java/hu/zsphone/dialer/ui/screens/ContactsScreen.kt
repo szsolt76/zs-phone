@@ -95,6 +95,7 @@ fun ContactsScreen(
     onChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val contactNav = LocalContactNav.current
     var query by rememberSaveable { mutableStateOf("") }
     var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -118,7 +119,7 @@ fun ContactsScreen(
             FavoriteTap.EXPAND -> Unit // a FavoritesSection maga bontja ki
             FavoriteTap.CALL -> CallActions.placeCall(context, n)
             FavoriteTap.MESSAGE -> CallActions.sendSms(context, n)
-            FavoriteTap.DETAILS -> CallActions.openContact(context, c.id)
+            FavoriteTap.DETAILS -> contactNav.openDetail(c.id)
         }
     }
 
@@ -150,7 +151,7 @@ fun ContactsScreen(
                     ),
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = { CallActions.addContact(context, "") }) {
+                IconButton(onClick = { contactNav.openEditor(null, null) }) {
                     Icon(Icons.Outlined.Add, "Új névjegy", tint = MaterialTheme.colorScheme.onBackground)
                 }
             }
@@ -238,7 +239,7 @@ fun ContactsScreen(
                                     ContactsRepository.setStarred(context, c.id, !c.starred)
                                     onChanged()
                                 }
-                                ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { CallActions.openContact(context, c.id) }
+                                ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { contactNav.openDetail(c.id) }
                             }
                         }
                     }

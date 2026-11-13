@@ -86,6 +86,7 @@ fun InCallScreen(
     photoStyle: InCallPhoto = InCallPhoto.SMALL,
 ) {
     val fullPhoto = photoStyle == InCallPhoto.FULLSCREEN && ui.photoUri != null
+    val halfPhoto = photoStyle == InCallPhoto.HALF && ui.photoUri != null
     var showKeypad by remember { mutableStateOf(false) }
     var dtmfDigits by remember { mutableStateOf("") }
 
@@ -130,6 +131,32 @@ fun InCallScreen(
                         )
                     )
             )
+        }
+        if (halfPhoto) {
+            // Félképernyős kép: a felső ~55%-ot tölti ki, lefelé a háttérbe olvad
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val h = maxHeight * 0.58f
+                Box(Modifier.fillMaxWidth().height(h)) {
+                    AsyncImage(
+                        model = ui.photoUri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.45f),
+                                    0.3f to Color.Transparent,
+                                    0.62f to Color(0xFF1C2B3D).copy(alpha = 0.55f),
+                                    1f to Color(0xFF1A2839),
+                                )
+                            )
+                    )
+                }
+            }
         }
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -185,7 +212,7 @@ fun InCallScreen(
                 ) {
                     val fit = minOf(maxWidth * 0.72f, maxHeight)
                     when {
-                        fullPhoto -> Unit
+                        fullPhoto || halfPhoto -> Unit
                         photoStyle == InCallPhoto.ICON -> Avatar(ui.name, key, minOf(120.dp, fit))
                         photoStyle == InCallPhoto.LARGE ->
                             Avatar(ui.name, key, minOf(280.dp, fit), ui.photoUri, RoundedCornerShape(minOf(280.dp, fit) * 0.2f))

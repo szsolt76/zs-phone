@@ -12,7 +12,7 @@ enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
 enum class FavoriteTap { EXPAND, CALL, MESSAGE, DETAILS }
 enum class StartScreen { KEYPAD, RECENTS, CONTACTS, LAST }
-enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN }
+enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN, HALF }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,

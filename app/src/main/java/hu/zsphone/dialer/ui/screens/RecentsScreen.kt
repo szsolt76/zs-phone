@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -92,6 +93,7 @@ fun RecentsScreen(
     initialFilter: CallFilter = CallFilter.ALL,
 ) {
     val context = LocalContext.current
+    val contactNav = LocalContactNav.current
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -184,8 +186,11 @@ fun RecentsScreen(
                         ) {
                             ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) { CallActions.placeCall(context, e.number) }
                             ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) { CallActions.sendSms(context, e.number) }
+                            if (e.name != null) {
+                                ActionChip(Icons.Outlined.AccountCircle, "Névjegy", MaterialTheme.colorScheme.primary) { contactNav.openDetailByNumber(e.number) }
+                            }
                             if (e.name == null) {
-                                ActionChip(Icons.Outlined.PersonAdd, "Mentés", MaterialTheme.colorScheme.primary) { CallActions.addContact(context, e.number) }
+                                ActionChip(Icons.Outlined.PersonAdd, "Mentés", MaterialTheme.colorScheme.primary) { contactNav.openEditor(null, e.number) }
                             }
                             ActionChip(Icons.Outlined.Delete, "Törlés", MaterialTheme.colorScheme.onSurfaceVariant) {
                                 hu.zsphone.dialer.data.CallLogRepository.delete(context, e.id)

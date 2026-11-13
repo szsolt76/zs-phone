@@ -86,7 +86,7 @@ private val ANIM_LABELS = listOf("Nincs", "Csúsztatás", "Áttűnés")
 private val START_LABELS = listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utoljára használt")
 private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok")
 private val FAV_TAP_LABELS = listOf("Műveletek lenyitása", "Hívás", "Üzenet", "Névjegy adatai")
-private val PHOTO_LABELS = listOf("Csak ikon", "Kis kép", "Nagy kép", "Teljes képernyő")
+private val PHOTO_LABELS = listOf("Csak ikon", "Kis kép", "Nagy kép", "Teljes képernyő", "Félképernyős, átmenetes")
 
 @Composable
 fun SettingsScreen(

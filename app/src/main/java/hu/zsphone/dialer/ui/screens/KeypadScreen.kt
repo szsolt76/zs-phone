@@ -75,6 +75,7 @@ fun KeypadScreen(
     lastDialed: String?,
 ) {
     val context = LocalContext.current
+    val contactNav = LocalContactNav.current
     var number by rememberSaveable { mutableStateOf(incomingNumber) }
     LaunchedEffect(incomingNumber) { if (incomingNumber.isNotEmpty()) number = incomingNumber }
 
@@ -145,7 +146,7 @@ fun KeypadScreen(
                         fontSize = 15.sp,
                         modifier = Modifier
                             .clip(OneUi.CardShape)
-                            .clickable { CallActions.addContact(context, number) }
+                            .clickable { contactNav.openEditor(null, number) }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }

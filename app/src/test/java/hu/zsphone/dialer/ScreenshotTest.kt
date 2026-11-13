@@ -19,6 +19,8 @@ import hu.zsphone.dialer.data.InCallPhoto
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.ui.screens.SettingsScreen
 import hu.zsphone.dialer.telecom.CallUi
+import hu.zsphone.dialer.ui.screens.ContactDetailScreen
+import hu.zsphone.dialer.ui.screens.ContactEditScreen
 import hu.zsphone.dialer.ui.screens.ContactsScreen
 import hu.zsphone.dialer.ui.screens.InCallScreen
 import hu.zsphone.dialer.ui.screens.KeypadScreen
@@ -155,6 +157,69 @@ class ScreenshotTest {
 
     @Test fun recents_filter_missed() = paparazzi.snapshot {
         Frame(1) { RecentsScreen(calls, onChanged = {}, initialFilter = hu.zsphone.dialer.ui.screens.CallFilter.MISSED) }
+    }
+
+    private val sampleContact = hu.zsphone.dialer.data.ContactDetails(
+        contactId = 7, rawContactId = 70,
+        familyName = "Kovács", givenName = "Péter", displayName = "Kovács Péter",
+        phones = listOf(
+            hu.zsphone.dialer.data.Labeled("+36 30 123 9999", android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE),
+            hu.zsphone.dialer.data.Labeled("+36 1 456 7890", android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_WORK),
+        ),
+        emails = listOf(hu.zsphone.dialer.data.Labeled("peter.kovacs@example.com", android.provider.ContactsContract.CommonDataKinds.Email.TYPE_WORK)),
+        company = "Példa Kft.", jobTitle = "Projektvezető", address = "Budapest, Fő utca 1.",
+        birthday = "1985-04-12", starred = true,
+        account = hu.zsphone.dialer.data.ContactAccount("com.google", "pelda@gmail.com"),
+    )
+
+    private val fakeRegistryOwner = object : androidx.activity.result.ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : androidx.activity.result.ActivityResultRegistry() {
+            override fun <I, O> onLaunch(
+                requestCode: Int,
+                contract: androidx.activity.result.contract.ActivityResultContract<I, O>,
+                input: I,
+                options: androidx.core.app.ActivityOptionsCompat?,
+            ) = Unit
+        }
+    }
+
+    @Test fun contact_detail() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            ContactDetailScreen(sampleContact, onBack = {}, onEdit = {}, onToggleStar = {}, onDelete = {})
+        }
+    }
+
+    @Test fun contact_edit() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides fakeRegistryOwner
+            ) {
+                ContactEditScreen(
+                    sampleContact,
+                    accounts = emptyList(),
+                    onCancel = {},
+                    onSave = { _, _, _, _ -> },
+                )
+            }
+        }
+    }
+
+    @Test fun contact_new_dark() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.activity.compose.LocalActivityResultRegistryOwner provides fakeRegistryOwner
+            ) {
+                ContactEditScreen(
+                    hu.zsphone.dialer.data.ContactDetails(phones = listOf(hu.zsphone.dialer.data.Labeled("+36 70 555 1212", 2))),
+                    accounts = listOf(
+                        hu.zsphone.dialer.data.ContactAccount("com.google", "pelda@gmail.com"),
+                        hu.zsphone.dialer.data.ContactAccount(null, null),
+                    ),
+                    onCancel = {},
+                    onSave = { _, _, _, _ -> },
+                )
+            }
+        }
     }
 
     @Test fun settings_dark() = paparazzi.snapshot {

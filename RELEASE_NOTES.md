@@ -1,16 +1,16 @@
-## Újdonságok a 0.6.1-ben
+## Újdonságok a 0.7.0-ban
 
-### Előzmények szűrése
-- Keresőmező: név vagy telefonszám (06… és +36… is egyezik)
-- Szűrők: **Összes · Nem fogadott · Bejövő · Kimenő · Elutasított**
-- A „Nem fogadott” szűrőn piros jelvény mutatja a darabszámot
+### Teljes értékű névjegykezelés – az appon belül
+- **Névjegy adatlap**: nagy kép, név, cég/beosztás, gyorsgombok (Hívás · Üzenet · E-mail), összes telefonszám és e-mail típussal,
+  cím (koppintásra térkép), születésnap, megjegyzés, tárolási fiók; kedvenc csillag; **Szerkesztés** és **Törlés** (megerősítéssel)
+- **Új névjegy / szerkesztés**: kép választása a galériából (vagy eltávolítása), vezeték- és keresztnév,
+  több telefonszám és e-mail típussal (Mobil, Otthoni, Munkahelyi…), cég, beosztás, cím, születésnap, megjegyzés
+- **Mentés helye** új névjegynél: Google-fiók vagy telefon
+- Mindenhol az app saját oldalai nyílnak: billentyűzet „Hozzáadás a névjegyekhez”, Előzmények „Mentés” és új **„Névjegy”** gomb,
+  Névjegyek **+** gomb, „Adatok” a névjegyeknél és kedvenceknél
 
-### Új, modern beállítások
-- Főoldal: alkalmazás-fejléc állapottal, színes ikonos kategóriák az aktuális értékkel
-- Külön oldalak: **Megjelenés**, **Névjegyek és kedvencek**, **Hívások**, **Névjegy**, csúszó átmenettel
-- Téma választása telefon-előnézetekkel, a többi választás jelölőpontos listában
-- Figyelmeztetés a főoldalon, ha nem alapértelmezett az app, vagy hiányzik a zárolt képernyős hívás engedélye
-
-*0.6.1: kétsoros oldalcím sortávolsága javítva.*
+### Hívásképernyő
+- Új képmód: **Félképernyős, átmenetes** – a névjegykép a felső felet tölti ki és lágyan a háttérbe olvad
+  (Beállítások → Hívások)
 
 **Telepítés:** a korábbi (0.2.1+) verzió fölé simán ráfrissít.
