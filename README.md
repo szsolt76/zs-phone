@@ -21,7 +21,7 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
 ## Telepítés
 
 1. GitHub → **Actions** → legutóbbi „Build APK” futás → **zs-phone-debug** artifact letöltése.
-   (Vagy tag-elj egy verziót, pl. `git tag v0.1.0 && git push --tags`, ekkor a **Releases** alatt lesz APK.)
+   Kiadott verziók APK-ja: **Releases**. Új release: emeld a `versionName`-et, frissítsd a `RELEASE_NOTES.md`-t, és a commit üzenetébe írd: `[release]`.
 2. Telepítsd a telefonra (ismeretlen forrás engedélyezése szükséges).
 3. Első indításkor fogadd el, hogy ez legyen az **alapértelmezett telefonalkalmazás**, majd add meg az engedélyeket.
 
