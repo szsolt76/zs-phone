@@ -1,10 +1,7 @@
-## Újdonságok a 0.3.0-ban
+## Javítások és újdonságok a 0.3.1-ben
 
-- **Elhúzás**: az Előzmények és Névjegyek sorain jobbra húzva hívás, balra húzva üzenet (kikapcsolható)
-- **Kedvencek átrendezése**: ✎ ikon a Kedvencek mellett → fel/le nyilak, csillaggal eltávolítás
-- **Kedvenc érintésekor**: hívás / üzenet / névjegy adatai (Beállítások)
-- **Indításkor megnyíló lap**: Billentyűzet / Előzmények / Névjegyek / utoljára használt
-- **Névjegyképek** az Előzményekben, Névjegyekben, Kedvencekben
-- **Hívásképernyő**: ikon / kis kép / nagy kép / teljes képernyős névjegykép (Beállítások → Hívások)
+- **Hívásképernyő, nagy kép**: a kép most a szabad helyhez igazodik, a gombok és a piros bontás gomb nem csúsznak le, nem zsugorodnak
+- **Kedvencek átrendezése**: hosszan nyomva, majd húzással (rácsban és listában is); a sorrend mentődik
+- **Lebegő navigáció**: keskeny, középre igazított ikonos „pirula” sáv (Beállítások → Alsó navigáció → Lebegő)
 
-**Telepítés:** ha a 0.2.1 már fent van, ez simán ráfrissít.
+**Telepítés:** a 0.2.1 / 0.3.0 fölé simán ráfrissít.

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT }
+enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT, FLOATING }
 enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
 enum class FavoriteTap { CALL, MESSAGE, DETAILS }

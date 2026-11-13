@@ -99,11 +99,7 @@ class ScreenshotTest {
     }
 
     @Test fun contacts_favorites_list() = paparazzi.snapshot {
-        Frame(2, nav = NavStyle.ICONS) { ContactsScreen(contacts, favoritesView = FavoritesView.LIST) }
-    }
-
-    @Test fun contacts_favorites_edit() = paparazzi.snapshot {
-        Frame(2) { ContactsScreen(contacts, initiallyEditing = true) }
+        Frame(2, nav = NavStyle.FLOATING) { ContactsScreen(contacts, favoritesView = FavoritesView.LIST) }
     }
 
     @Test fun incall_large_photo() = paparazzi.snapshot {
@@ -119,7 +115,7 @@ class ScreenshotTest {
     }
 
     @Test fun keypad_dark_icons() = paparazzi.snapshot {
-        Frame(0, dark = true, nav = NavStyle.ICONS_AND_TEXT) { KeypadScreen(contacts, "", null) }
+        Frame(0, dark = true, nav = NavStyle.FLOATING) { KeypadScreen(contacts, "", null) }
     }
 
     @Test fun settings() = paparazzi.snapshot {

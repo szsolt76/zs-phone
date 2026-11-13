@@ -1,0 +1,239 @@
+package hu.zsphone.dialer.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Message
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.telecom.CallActions
+import hu.zsphone.dialer.ui.Avatar
+import hu.zsphone.dialer.ui.RowDivider
+import hu.zsphone.dialer.ui.SwipeActions
+import hu.zsphone.dialer.ui.theme.OneUi
+
+private val GRID_CELL_HEIGHT = 104.dp
+private val LIST_ROW_HEIGHT = 68.dp
+private const val GRID_COLUMNS = 4
+
+/**
+ * Kedvencek rács- vagy listanézetben, hosszú nyomás után húzással átrendezhetők.
+ * A húzás közben a többi elem helyet csinál; elengedéskor [onReorder] kapja az új sorrendet.
+ */
+@Composable
+fun FavoritesSection(
+    favorites: List<Contact>,
+    view: FavoritesView,
+    swipeEnabled: Boolean,
+    onTap: (Contact) -> Unit,
+    onReorder: (List<Long>) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val grid = view == FavoritesView.GRID
+    val columns = if (grid) GRID_COLUMNS else 1
+    val cellHeightPx = with(density) { (if (grid) GRID_CELL_HEIGHT else LIST_ROW_HEIGHT).toPx() }
+
+    // Helyi sorrend: húzás közben ez változik, elengedéskor mentjük
+    var order by remember(favorites) { mutableStateOf(favorites) }
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    var widthPx by remember { mutableIntStateOf(1) }
+    val latestOrder by rememberUpdatedState(order)
+    val latestOnReorder by rememberUpdatedState(onReorder)
+
+    val cellWidthPx = widthPx.toFloat() / columns
+
+    fun indexAt(p: Offset): Int {
+        val col = (p.x / cellWidthPx).toInt().coerceIn(0, columns - 1)
+        val row = (p.y / cellHeightPx).toInt().coerceAtLeast(0)
+        return (row * columns + col).coerceIn(0, latestOrder.size - 1)
+    }
+
+    fun cellOrigin(index: Int) = Offset((index % columns) * cellWidthPx, (index / columns) * cellHeightPx)
+
+    Column(
+        Modifier
+            .padding(horizontal = 12.dp)
+            .fillMaxWidth()
+            .clip(OneUi.CardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(vertical = if (grid) 8.dp else 0.dp, horizontal = if (grid) 4.dp else 0.dp)
+    ) {
+        val rows = (order.size + columns - 1) / columns
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(with(density) { (cellHeightPx * rows).toDp() })
+                .onSizeChanged { widthPx = it.width }
+                .pointerInput(columns, widthPx) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { start ->
+                            val i = indexAt(start)
+                            draggingId = latestOrder[i].id
+                            dragPos = start
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            dragPos += amount
+                            val id = draggingId ?: return@detectDragGesturesAfterLongPress
+                            val from = latestOrder.indexOfFirst { it.id == id }
+                            val to = indexAt(dragPos)
+                            if (from >= 0 && to != from) {
+                                order = latestOrder.toMutableList().apply { add(to, removeAt(from)) }
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                        },
+                        onDragEnd = {
+                            if (draggingId != null) latestOnReorder(latestOrder.map { it.id })
+                            draggingId = null
+                        },
+                        onDragCancel = { draggingId = null },
+                    )
+                }
+        ) {
+            order.forEachIndexed { index, c ->
+                val origin = cellOrigin(index)
+                val dragging = c.id == draggingId
+                val cellW = with(density) { cellWidthPx.toDp() }
+                val cellH = with(density) { cellHeightPx.toDp() }
+                Box(
+                    Modifier
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer {
+                            if (dragging) {
+                                // a húzott elem az ujjat követi
+                                translationX = dragPos.x - cellWidthPx / 2
+                                translationY = dragPos.y - cellHeightPx / 2
+                                scaleX = 1.06f; scaleY = 1.06f
+                            } else {
+                                translationX = origin.x
+                                translationY = origin.y
+                            }
+                        }
+                        .size(cellW, cellH)
+                        .then(
+                            if (dragging) Modifier
+                                .shadow(10.dp, OneUi.CardShape)
+                                .background(MaterialTheme.colorScheme.surface, OneUi.CardShape)
+                            else Modifier
+                        )
+                ) {
+                    if (grid) {
+                        GridCell(c) { onTap(c) }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            SwipeActions(
+                                enabled = swipeEnabled && draggingId == null,
+                                onCall = { CallActions.placeCall(context, c.numbers.first()) },
+                                onMessage = { CallActions.sendSms(context, c.numbers.first()) },
+                            ) { ListRow(c) { onTap(c) } }
+                            if (!dragging && index < order.size - 1) RowDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GridCell(c: Contact, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .clip(OneUi.CardShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(OneUi.CallGreen),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Call, null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun ListRow(c: Contact, onClick: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(LIST_ROW_HEIGHT - 1.dp)
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(c.name, c.id.toString(), photoUri = c.photoThumbUri)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(c.name, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(c.numbers.first(), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        IconButton(onClick = { CallActions.sendSms(context, c.numbers.first()) }) {
+            Icon(Icons.AutoMirrored.Outlined.Message, "Üzenet", tint = MaterialTheme.colorScheme.primary)
+        }
+        IconButton(onClick = { CallActions.placeCall(context, c.numbers.first()) }) {
+            Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
+        }
+    }
+}

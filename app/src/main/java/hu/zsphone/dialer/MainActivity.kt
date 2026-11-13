@@ -67,6 +67,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -301,6 +304,9 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
 /** One UI-stílusú alsó fülsáv: szöveg, ikon vagy ikon + szöveg. */
 @Composable
 internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, onSelect: (Int) -> Unit) {
+    if (style == NavStyle.FLOATING) {
+        FloatingTabs(selected, onSelect); return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -341,6 +347,46 @@ internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, onSelect
                             .height(3.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(MaterialTheme.colorScheme.onBackground)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One UI 8.5-szerű keskeny, lebegő „pirula” navigáció csak ikonokkal. */
+@Composable
+private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .shadow(10.dp, CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TABS.forEachIndexed { i, res ->
+                val active = i == selected
+                Box(
+                    Modifier
+                        .size(width = 58.dp, height = 50.dp)
+                        .clip(CircleShape)
+                        .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                        .clickable { onSelect(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (active) TAB_ICONS[i].second else TAB_ICONS[i].first,
+                        stringResource(res),
+                        tint = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -131,7 +132,7 @@ fun InCallScreen(
         }
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(40.dp))
             Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
             Spacer(Modifier.height(12.dp))
             Text(
@@ -164,23 +165,31 @@ fun InCallScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             } else {
-                Spacer(Modifier.height(if (photoStyle == InCallPhoto.LARGE) 32.dp else 48.dp))
+                // A kép a fennmaradó helyet tölti ki, de sosem nyomja le a gombokat
                 val key = ui.name ?: ui.number
-                when {
-                    fullPhoto -> Unit
-                    photoStyle == InCallPhoto.ICON -> Avatar(ui.name, key, 120.dp)
-                    photoStyle == InCallPhoto.LARGE -> Avatar(ui.name, key, 240.dp, ui.photoUri, RoundedCornerShape(48.dp))
-                    else -> Avatar(ui.name, key, 120.dp, ui.photoUri)
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val fit = minOf(maxWidth * 0.72f, maxHeight)
+                    when {
+                        fullPhoto -> Unit
+                        photoStyle == InCallPhoto.ICON -> Avatar(ui.name, key, minOf(120.dp, fit))
+                        photoStyle == InCallPhoto.LARGE ->
+                            Avatar(ui.name, key, minOf(280.dp, fit), ui.photoUri, RoundedCornerShape(minOf(280.dp, fit) * 0.2f))
+                        else -> Avatar(ui.name, key, minOf(120.dp, fit), ui.photoUri)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
 
                 if (ui.state == Call.STATE_RINGING) {
                     Text("Húzd el a fogadáshoz vagy elutasításhoz", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-                    Spacer(Modifier.height(24.dp))
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 48.dp, vertical = 40.dp),
+                            .padding(horizontal = 48.dp, vertical = 32.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         SwipeCircle(OneUi.CallGreen, Icons.Filled.Call, "Fogadás", onAnswer)
@@ -205,14 +214,14 @@ fun InCallScreen(
                             ControlButton(Icons.Filled.PersonAdd, "Hívás hozzáad.", false, onClick = onAddCall)
                         }
                     }
-                    Spacer(Modifier.height(36.dp))
+                    Spacer(Modifier.height(24.dp))
                 }
             }
 
             if (ui.state != Call.STATE_RINGING && !ended) {
                 Box(
                     Modifier
-                        .padding(bottom = 40.dp)
+                        .padding(bottom = 32.dp)
                         .size(72.dp)
                         .clip(CircleShape)
                         .background(OneUi.EndRed)

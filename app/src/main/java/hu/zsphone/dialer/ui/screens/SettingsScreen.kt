@@ -72,7 +72,7 @@ fun SettingsScreen(
                     onChange { it.copy(themeMode = ThemeMode.entries[i]) }
                 }
                 RowDivider()
-                ChoiceRow("Alsó navigáció", listOf("Szöveg", "Ikonok", "Ikon + szöveg"), settings.navStyle.ordinal) { i ->
+                ChoiceRow("Alsó navigáció", listOf("Szöveg", "Ikonok", "Ikon+szöveg", "Lebegő"), settings.navStyle.ordinal) { i ->
                     onChange { it.copy(navStyle = NavStyle.entries[i]) }
                 }
                 RowDivider()
