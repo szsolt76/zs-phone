@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -135,9 +136,17 @@ fun InCallScreen(
             Spacer(Modifier.height(40.dp))
             Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
             Spacer(Modifier.height(12.dp))
+            // Vékony betű, hosszú névnél kisebb méret, hogy lehetőleg egy sorban maradjon
+            val title = ui.name ?: ui.number.ifEmpty { "Ismeretlen" }
+            val titleSize = when {
+                title.length <= 14 -> 34.sp
+                title.length <= 20 -> 28.sp
+                else -> 24.sp
+            }
             Text(
-                ui.name ?: ui.number.ifEmpty { "Ismeretlen" },
-                color = Color.White, fontSize = 34.sp, textAlign = TextAlign.Center,
+                title,
+                color = Color.White, fontSize = titleSize, fontWeight = FontWeight.Light,
+                lineHeight = titleSize * 1.1f, textAlign = TextAlign.Center,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )

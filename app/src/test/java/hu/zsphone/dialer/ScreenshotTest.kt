@@ -105,7 +105,7 @@ class ScreenshotTest {
     @Test fun incall_large_photo() = paparazzi.snapshot {
         ZsPhoneTheme(dark = true) {
             InCallScreen(
-                ui = CallUi(Call.STATE_DIALING, "+36 70 222 3333", "Lili", 0, true, 1),
+                ui = CallUi(Call.STATE_DIALING, "+36 70 222 3333", "Dr. Kovácsné Szabó Erzsébet", 0, true, 1),
                 ended = false, audio = null,
                 onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
                 onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
