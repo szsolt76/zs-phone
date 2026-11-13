@@ -263,6 +263,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: LazyListSco
             Text(
                 title,
                 fontSize = 32.sp,
+                lineHeight = 38.sp,
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 24.dp),
