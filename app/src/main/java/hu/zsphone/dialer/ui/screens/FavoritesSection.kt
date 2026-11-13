@@ -1,6 +1,13 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.ui.graphics.RectangleShape
+import hu.zsphone.dialer.data.ContactsRepository
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
@@ -57,6 +64,7 @@ import hu.zsphone.dialer.ui.theme.OneUi
 private val GRID_CELL_HEIGHT = 104.dp
 private val LIST_ROW_HEIGHT = 68.dp
 private const val GRID_COLUMNS = 4
+private val PANEL_HEIGHT = 84.dp
 
 /**
  * Kedvencek rács- vagy listanézetben, hosszú nyomás után húzással átrendezhetők.
@@ -69,6 +77,8 @@ fun FavoritesSection(
     swipeEnabled: Boolean,
     onTap: (Contact) -> Unit,
     onReorder: (List<Long>) -> Unit,
+    expandOnTap: Boolean = true,
+    onChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -87,13 +97,37 @@ fun FavoritesSection(
 
     val cellWidthPx = widthPx.toFloat() / columns
 
+    // Lenyíló műveletpanel (Hívás / Üzenet / Kedvenc / Adatok) – a sor alatt nyílik,
+    // az alatta lévő elemek lejjebb csúsznak, mint a rendes névjegyeknél.
+    var expandedId by remember { mutableStateOf<Long?>(null) }
+    val panelFullPx = with(density) { PANEL_HEIGHT.toPx() }
+    val expandedIndex = order.indexOfFirst { it.id == expandedId }
+    val panelPx by animateFloatAsState(
+        if (expandedIndex >= 0) panelFullPx else 0f, tween(220), label = "panel",
+    )
+    // összecsukás közben is maradjon a helyén a panel
+    val last = remember { PanelMemo() }
+    if (expandedIndex >= 0) {
+        last.row = expandedIndex / columns
+        last.contact = order[expandedIndex]
+    }
+    val panelRow = last.row
+    val panelContact = last.contact
+    fun handleTap(c: Contact) {
+        if (expandOnTap) expandedId = if (expandedId == c.id) null else c.id else onTap(c)
+    }
+
     fun indexAt(p: Offset): Int {
         val col = (p.x / cellWidthPx).toInt().coerceIn(0, columns - 1)
         val row = (p.y / cellHeightPx).toInt().coerceAtLeast(0)
         return (row * columns + col).coerceIn(0, latestOrder.size - 1)
     }
 
-    fun cellOrigin(index: Int) = Offset((index % columns) * cellWidthPx, (index / columns) * cellHeightPx)
+    fun cellOrigin(index: Int): Offset {
+        val row = index / columns
+        val shift = if (row > panelRow) panelPx else 0f
+        return Offset((index % columns) * cellWidthPx, row * cellHeightPx + shift)
+    }
 
     Column(
         Modifier
@@ -107,11 +141,12 @@ fun FavoritesSection(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(with(density) { (cellHeightPx * rows).toDp() })
+                .height(with(density) { (cellHeightPx * rows + panelPx).toDp() })
                 .onSizeChanged { widthPx = it.width }
                 .pointerInput(columns, widthPx) {
                     detectDragGesturesAfterLongPress(
                         onDragStart = { start ->
+                            expandedId = null
                             val i = indexAt(start)
                             draggingId = latestOrder[i].id
                             dragPos = start
@@ -136,6 +171,36 @@ fun FavoritesSection(
                     )
                 }
         ) {
+            // lenyíló panel
+            val pc = panelContact
+            if (pc != null && panelPx > 0.5f) {
+                Box(
+                    Modifier
+                        .graphicsLayer { translationY = (panelRow + 1) * cellHeightPx }
+                        .fillMaxWidth()
+                        .height(with(density) { panelPx.toDp() })
+                        .clip(RectangleShape)
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(PANEL_HEIGHT)
+                            .graphicsLayer { alpha = panelPx / panelFullPx },
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val n = pc.numbers.first()
+                        ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) { CallActions.placeCall(context, n) }
+                        ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) { CallActions.sendSms(context, n) }
+                        ActionChip(Icons.Filled.Star, "Kedvenc", Color(0xFFFFB300)) {
+                            ContactsRepository.setStarred(context, pc.id, false)
+                            expandedId = null
+                            onChanged()
+                        }
+                        ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { CallActions.openContact(context, pc.id) }
+                    }
+                }
+            }
             order.forEachIndexed { index, c ->
                 val origin = cellOrigin(index)
                 val dragging = c.id == draggingId
@@ -164,14 +229,14 @@ fun FavoritesSection(
                         )
                 ) {
                     if (grid) {
-                        GridCell(c) { onTap(c) }
+                        GridCell(c, highlighted = c.id == expandedId) { handleTap(c) }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             SwipeActions(
                                 enabled = swipeEnabled && draggingId == null,
                                 onCall = { CallActions.placeCall(context, c.numbers.first()) },
                                 onMessage = { CallActions.sendSms(context, c.numbers.first()) },
-                            ) { ListRow(c) { onTap(c) } }
+                            ) { ListRow(c) { handleTap(c) } }
                             if (!dragging && index < order.size - 1) RowDivider()
                         }
                     }
@@ -182,11 +247,12 @@ fun FavoritesSection(
 }
 
 @Composable
-private fun GridCell(c: Contact, onClick: () -> Unit) {
+private fun GridCell(c: Contact, highlighted: Boolean = false, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .clip(OneUi.CardShape)
+            .background(if (highlighted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -236,4 +302,10 @@ private fun ListRow(c: Contact, onClick: () -> Unit) {
             Icon(Icons.Outlined.Call, "Hívás", tint = OneUi.CallGreen)
         }
     }
+}
+
+/** Az utoljára kinyitott panel helye (összecsukó animációhoz); szándékosan nem State. */
+private class PanelMemo {
+    var row: Int = 0
+    var contact: Contact? = null
 }

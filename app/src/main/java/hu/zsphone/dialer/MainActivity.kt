@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +89,7 @@ import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
+import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.ui.screens.ContactsScreen
 import hu.zsphone.dialer.ui.screens.KeypadScreen
 import hu.zsphone.dialer.ui.screens.RecentsScreen
@@ -244,11 +247,14 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
 
         if (!isDefault) DefaultDialerBanner(onClick = requestRole)
 
+        val floating = settings.navStyle == NavStyle.FLOATING
+        Box(Modifier.weight(1f)) {
+        CompositionLocalProvider(LocalNavOverlay provides if (floating) 76.dp else 0.dp) {
         AnimatedContent(
             targetState = tab,
             transitionSpec = { tabTransition(settings.tabAnimation, initialState, targetState) },
             label = "tabs",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) { t ->
             when (t) {
                 0 -> KeypadScreen(contacts, dialNumber, lastDialed)
@@ -266,7 +272,15 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
                 )
             }
         }
-        BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+        }
+            // Lebegő sáv: a tartalom fölött, áttetsző háttérrel
+            if (floating) {
+                Box(Modifier.align(Alignment.BottomCenter)) {
+                    BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                }
+            }
+        }
+        if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
     }
 }
 
@@ -365,9 +379,9 @@ private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
     ) {
         Row(
             Modifier
-                .shadow(10.dp, CircleShape, clip = false)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
                 .padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -378,7 +392,7 @@ private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
                     Modifier
                         .size(width = 58.dp, height = 50.dp)
                         .clip(CircleShape)
-                        .background(if (active) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+                        .background(if (active) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f) else Color.Transparent)
                         .clickable { onSelect(i) },
                     contentAlignment = Alignment.Center,
                 ) {

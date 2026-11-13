@@ -24,6 +24,7 @@ import hu.zsphone.dialer.ui.screens.InCallScreen
 import hu.zsphone.dialer.ui.screens.KeypadScreen
 import hu.zsphone.dialer.ui.screens.RecentsScreen
 import hu.zsphone.dialer.ui.theme.ZsPhoneTheme
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 
@@ -111,6 +112,19 @@ class ScreenshotTest {
                 onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
                 photoStyle = InCallPhoto.LARGE,
             )
+        }
+    }
+
+    @Test fun recents_floating_nav() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                androidx.compose.runtime.CompositionLocalProvider(hu.zsphone.dialer.ui.LocalNavOverlay provides 76.dp) {
+                    RecentsScreen(calls, onChanged = {})
+                }
+                androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+                    BottomTabs(1, NavStyle.FLOATING) {}
+                }
+            }
         }
     }
 

@@ -1,8 +1,9 @@
-## Javítások és újdonságok a 0.3.2-ben
+## Újdonságok a 0.3.3-ban
 
-- **Hívásképernyő, nagy kép**: a kép most a szabad helyhez igazodik, a gombok és a piros bontás gomb nem csúsznak le, nem zsugorodnak
-- **Hívásképernyő, név**: vékonyabb betű, hosszú névnél kisebb méret, így nem tolja lejjebb a képernyőt
-- **Kedvencek átrendezése**: hosszan nyomva, majd húzással (rácsban és listában is); a sorrend mentődik
-- **Lebegő navigáció**: keskeny, középre igazított ikonos „pirula” sáv (Beállítások → Alsó navigáció → Lebegő)
+- **Lebegő navigáció**: áttetsző, a tartalom alatta is látszik és alá görget
+- **Kedvencek érintése**: a névjegy alatt lenyílik a Hívás / Üzenet / Kedvenc / Adatok panel (rácsban és listában is), mint a rendes névjegyeknél.
+  A Beállításokban továbbra is választható helyette közvetlen hívás, üzenet vagy adatok.
+- Hívásképernyő: vékonyabb, hosszhoz igazodó névméret; nagy kép nem tolja le a gombokat
+- Kedvencek: hosszan nyomva húzással átrendezhetők
 
-**Telepítés:** a 0.2.1 / 0.3.0 fölé simán ráfrissít.
+**Telepítés:** a korábbi (0.2.1+) verzió fölé simán ráfrissít.

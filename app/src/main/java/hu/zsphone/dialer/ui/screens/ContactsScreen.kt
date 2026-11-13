@@ -65,6 +65,7 @@ import hu.zsphone.dialer.data.orderedFavorites
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.LargeTitle
+import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.ui.RowDivider
 import hu.zsphone.dialer.ui.SectionLabel
 import hu.zsphone.dialer.ui.SwipeActions
@@ -114,6 +115,7 @@ fun ContactsScreen(
     fun tap(c: Contact) {
         val n = c.numbers.first()
         when (favoriteTap) {
+            FavoriteTap.EXPAND -> Unit // a FavoritesSection maga bontja ki
             FavoriteTap.CALL -> CallActions.placeCall(context, n)
             FavoriteTap.MESSAGE -> CallActions.sendSms(context, n)
             FavoriteTap.DETAILS -> CallActions.openContact(context, c.id)
@@ -124,7 +126,7 @@ fun ContactsScreen(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Névjegyek", "${contacts.size} névjegy") }
         item {
@@ -180,8 +182,10 @@ fun ContactsScreen(
                     favorites = favorites,
                     view = favoritesView,
                     swipeEnabled = swipeEnabled,
+                    expandOnTap = favoriteTap == FavoriteTap.EXPAND,
                     onTap = { tap(it) },
                     onReorder = onFavoritesOrderChange,
+                    onChanged = onChanged,
                 )
             }
         }

@@ -51,6 +51,7 @@ import hu.zsphone.dialer.data.matchKey
 import hu.zsphone.dialer.data.normalizeNumber
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
+import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.ui.theme.OneUi
 
 private val KEYS = listOf(
@@ -170,7 +171,7 @@ fun KeypadScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 20.dp),
+                .padding(top = 12.dp, bottom = 20.dp + LocalNavOverlay.current),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {

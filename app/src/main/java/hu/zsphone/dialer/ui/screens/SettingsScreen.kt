@@ -39,6 +39,7 @@ import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.ui.LargeTitle
+import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.ui.RowDivider
 import hu.zsphone.dialer.ui.SectionLabel
 import hu.zsphone.dialer.ui.groupedCard
@@ -56,7 +57,7 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(bottom = 32.dp),
+        contentPadding = PaddingValues(bottom = 32.dp + LocalNavOverlay.current),
     ) {
         item {
             IconButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
@@ -107,7 +108,7 @@ fun SettingsScreen(
                 ) { i -> onChange { it.copy(favoritesView = FavoritesView.entries[i]) } }
                 RowDivider()
                 ChoiceRow(
-                    "Kedvenc érintésekor", listOf("Hívás", "Üzenet", "Adatok"),
+                    "Kedvenc érintésekor", listOf("Kibontás", "Hívás", "Üzenet", "Adatok"),
                     settings.favoriteTap.ordinal, enabled = settings.showFavorites,
                 ) { i -> onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) } }
             }

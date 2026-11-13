@@ -10,7 +10,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT, FLOATING }
 enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
-enum class FavoriteTap { CALL, MESSAGE, DETAILS }
+enum class FavoriteTap { EXPAND, CALL, MESSAGE, DETAILS }
 enum class StartScreen { KEYPAD, RECENTS, CONTACTS, LAST }
 enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN }
 
@@ -20,7 +20,7 @@ data class AppSettings(
     val tabAnimation: TabAnimation = TabAnimation.SLIDE,
     val showFavorites: Boolean = true,
     val favoritesView: FavoritesView = FavoritesView.GRID,
-    val favoriteTap: FavoriteTap = FavoriteTap.CALL,
+    val favoriteTap: FavoriteTap = FavoriteTap.EXPAND,
     val favoritesOrder: List<Long> = emptyList(),
     val swipeActions: Boolean = true,
     val startScreen: StartScreen = StartScreen.KEYPAD,
@@ -44,7 +44,7 @@ object SettingsStore {
             tabAnimation = p.enum("anim", TabAnimation.SLIDE),
             showFavorites = p.getBoolean("fav_show", true),
             favoritesView = p.enum("fav_view", FavoritesView.GRID),
-            favoriteTap = p.enum("fav_tap", FavoriteTap.CALL),
+            favoriteTap = p.enum("fav_tap2", FavoriteTap.EXPAND),
             favoritesOrder = p.getString("fav_order", "").orEmpty()
                 .split(',').mapNotNull { it.toLongOrNull() },
             swipeActions = p.getBoolean("swipe", true),
@@ -64,7 +64,7 @@ object SettingsStore {
             ?.putString("anim", s.tabAnimation.name)
             ?.putBoolean("fav_show", s.showFavorites)
             ?.putString("fav_view", s.favoritesView.name)
-            ?.putString("fav_tap", s.favoriteTap.name)
+            ?.putString("fav_tap2", s.favoriteTap.name)
             ?.putString("fav_order", s.favoritesOrder.joinToString(","))
             ?.putBoolean("swipe", s.swipeActions)
             ?.putString("start", s.startScreen.name)

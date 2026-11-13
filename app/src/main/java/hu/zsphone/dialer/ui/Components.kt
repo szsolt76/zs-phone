@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.staticCompositionLocalOf
 import hu.zsphone.dialer.ui.theme.OneUi
 
 /** Kör alakú avatar: névjegykép, ha van; különben kezdőbetű vagy ember ikon. */
@@ -125,3 +126,6 @@ fun RowDivider() {
             .background(MaterialTheme.colorScheme.outlineVariant)
     )
 }
+
+/** Ennyi hely kell alul a lebegő navigációs sáv miatt (a listák ezzel tolják meg az alsó paddingot). */
+val LocalNavOverlay = staticCompositionLocalOf { 0.dp }
