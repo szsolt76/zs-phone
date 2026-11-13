@@ -13,16 +13,28 @@ android {
         applicationId = "hu.zsphone.dialer"
         minSdk = 29          // RoleManager.ROLE_DIALER miatt
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
+    }
+
+    // Állandó aláíró kulcs: így minden build (debug és release) frissíthető egymásra.
+    signingConfigs {
+        create("zsphone") {
+            storeFile = file("zsphone.jks")
+            storePassword = System.getenv("ZS_STORE_PASSWORD") ?: "zsphone-store"
+            keyAlias = "zsphone"
+            keyPassword = System.getenv("ZS_KEY_PASSWORD") ?: "zsphone-store"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("zsphone")
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Amíg nincs saját kulcs, a debug kulccsal írjuk alá, hogy telepíthető legyen
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("zsphone")
         }
     }
 
