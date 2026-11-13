@@ -89,6 +89,7 @@ import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.TabAnimation
 import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
+import hu.zsphone.dialer.telecom.CallNotifications
 import hu.zsphone.dialer.ui.LocalNavOverlay
 import hu.zsphone.dialer.ui.screens.ContactsScreen
 import hu.zsphone.dialer.ui.screens.KeypadScreen
@@ -199,8 +200,12 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         if (!isDefault) requestRole() else permLauncher.launch(permissions)
     }
     LaunchedEffect(dialNumber) { if (dialNumber.isNotEmpty()) { tab = 0; showSettings = false } }
+    var fsiOk by remember { mutableStateOf(true) }
+    var notifOk by remember { mutableStateOf(true) }
     LaunchedEffect(refreshTick, permTick) {
         isDefault = CallActions.isDefaultDialer(context)
+        fsiOk = CallNotifications.canFullScreen(context)
+        notifOk = CallNotifications.notificationsEnabled(context)
         calls = withContext(Dispatchers.IO) { CallLogRepository.load(context) }
         contacts = withContext(Dispatchers.IO) { ContactsRepository.load(context) }
     }
@@ -226,6 +231,8 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
                 onChange = { SettingsStore.update(it) },
                 onRequestDefault = requestRole,
                 onBack = { showSettings = false },
+                fullScreenAllowed = fsiOk,
+                onOpenFullScreen = { CallNotifications.openFullScreenSettings(context) },
             )
             return@Column
         }
@@ -246,6 +253,16 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         }
 
         if (!isDefault) DefaultDialerBanner(onClick = requestRole)
+        else if (!notifOk) InfoBanner(
+            "Az értesítések ki vannak kapcsolva",
+            "Bejövő hívásnál ezek nélkül nem jelenik meg a hívásképernyő.",
+            "Bekapcsolás",
+        ) { CallNotifications.openNotificationSettings(context) }
+        else if (!fsiOk) InfoBanner(
+            "Bejövő hívás zárolt képernyőn",
+            "Engedélyezd a teljes képernyős értesítéseket, hogy zárolt képernyőn is megjelenjen a hívás.",
+            "Engedélyezés",
+        ) { CallNotifications.openFullScreenSettings(context) }
 
         val floating = settings.navStyle == NavStyle.FLOATING
         Box(Modifier.weight(1f)) {
@@ -291,6 +308,24 @@ private fun tabTransition(anim: TabAnimation, from: Int, to: Int): ContentTransf
         val dir = if (to > from) 1 else -1
         (slideInHorizontally(tween(280)) { w -> dir * w / 3 } + fadeIn(tween(280))) togetherWith
             (slideOutHorizontally(tween(280)) { w -> -dir * w / 3 } + fadeOut(tween(180)))
+    }
+}
+
+@Composable
+private fun InfoBanner(title: String, body: String, button: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .padding(12.dp)
+            .fillMaxWidth()
+            .clip(OneUi.CardShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(20.dp)
+    ) {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(Modifier.height(6.dp))
+        Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onClick, modifier = Modifier.align(Alignment.End)) { Text(button) }
     }
 }
 

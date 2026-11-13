@@ -1,5 +1,6 @@
 package hu.zsphone.dialer.telecom
 
+import android.app.KeyguardManager
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -26,9 +27,12 @@ class CallService : InCallService() {
         super.onCallAdded(call)
         CallManager.onCallAdded(this, call)
         val ringing = CallManager.stateOf(call) == Call.STATE_RINGING
-        // Bejövő hívásnál a teljes képernyős értesítés nyitja a hívásképernyőt
-        // (zárolt képernyőn teljes képernyő, használat közben felugró értesítés).
-        if (!ringing || !CallNotifications.canPost(this)) {
+        val locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+        // Használat közben bejövő hívásnál felugró értesítés jelenik meg (Fogadás / Elutasítás).
+        // Zárolt képernyőn, vagy ha a teljes képernyős értesítés nem engedélyezett,
+        // közvetlenül is megnyitjuk a hívásképernyőt (a showWhenLocked + turnScreenOn felébreszti).
+        val notifCanShow = CallNotifications.canPost(this) && CallNotifications.notificationsEnabled(this)
+        if (!ringing || locked || !notifCanShow || !CallNotifications.canFullScreen(this)) {
             runCatching { startActivity(InCallActivity.intent(this)) }
         }
     }

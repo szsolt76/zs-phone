@@ -40,6 +40,38 @@ object CallNotifications {
         )
     }
 
+    /** Android 14+: kell a „teljes képernyős értesítés” engedély, hogy zárolt képernyőn megjelenjen a hívás. */
+    fun canFullScreen(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 34 ||
+            ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+
+    fun notificationsEnabled(ctx: Context): Boolean =
+        NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+
+    /** Megnyitja a teljes képernyős értesítés engedély beállítását (vagy az értesítési beállításokat). */
+    fun openFullScreenSettings(ctx: Context) {
+        val pkg = ctx.packageName
+        val intents = buildList {
+            if (Build.VERSION.SDK_INT >= 34) {
+                add(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.fromParts("package", pkg, null)))
+            }
+            add(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, pkg))
+        }
+        for (i in intents) {
+            if (runCatching { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return
+        }
+    }
+
+    fun openNotificationSettings(ctx: Context) {
+        runCatching {
+            ctx.startActivity(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
     fun canPost(ctx: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

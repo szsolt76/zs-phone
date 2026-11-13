@@ -52,6 +52,8 @@ fun SettingsScreen(
     onChange: ((AppSettings) -> AppSettings) -> Unit,
     onRequestDefault: () -> Unit,
     onBack: () -> Unit,
+    fullScreenAllowed: Boolean = true,
+    onOpenFullScreen: () -> Unit = {},
 ) {
     LazyColumn(
         Modifier
@@ -122,6 +124,25 @@ fun SettingsScreen(
                     listOf("Ikon", "Kis kép", "Nagy kép", "Teljes"),
                     settings.inCallPhoto.ordinal,
                 ) { i -> onChange { it.copy(inCallPhoto = InCallPhoto.entries[i]) } }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        item {
+            Card {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenFullScreen)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                ) {
+                    Text("Hívás zárolt képernyőn", fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        if (fullScreenAllowed) "Teljes képernyős értesítés engedélyezve"
+                        else "Nincs engedélyezve – koppints ide a beállításhoz",
+                        fontSize = 13.sp,
+                        color = if (fullScreenAllowed) MaterialTheme.colorScheme.primary else Color(0xFFE53935),
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
         }
