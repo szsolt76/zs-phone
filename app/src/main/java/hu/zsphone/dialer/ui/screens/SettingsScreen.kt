@@ -264,7 +264,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: LazyListSco
                 title,
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
-                fontWeight = FontWeight.Normal,
+                fontWeight = FontWeight.Light,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 48.dp, bottom = 24.dp),
             )
@@ -278,7 +278,7 @@ private fun LazyListScope.section(title: String) {
         Text(
             title,
             fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Normal,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 28.dp, top = 20.dp, bottom = 8.dp),
         )
@@ -341,7 +341,7 @@ private fun AppHeader(versionName: String, isDefault: Boolean, onClick: () -> Un
         ) { Icon(Icons.Filled.Call, null, tint = Color.White, modifier = Modifier.size(30.dp)) }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text("Zs Phone", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text("Zs Phone", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
             Text("Verzió $versionName", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(
@@ -394,7 +394,7 @@ private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             label, fontSize = 17.sp, modifier = Modifier.weight(1f),
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Light,
         )
         Box(
             Modifier
@@ -498,7 +498,7 @@ private fun ThemePicker(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     THEME_LABELS[i], fontSize = 14.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    fontWeight = if (active) FontWeight.Normal else FontWeight.Light,
                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
             }

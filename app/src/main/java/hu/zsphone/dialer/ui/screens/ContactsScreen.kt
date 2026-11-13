@@ -60,6 +60,7 @@ import hu.zsphone.dialer.data.Contact
 import hu.zsphone.dialer.data.ContactsRepository
 import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
+import hu.zsphone.dialer.data.foldText
 import hu.zsphone.dialer.data.matchKey
 import hu.zsphone.dialer.data.orderedFavorites
 import hu.zsphone.dialer.telecom.CallActions
@@ -104,8 +105,10 @@ fun ContactsScreen(
         if (q.isEmpty()) contacts
         else {
             val digits = matchKey(q)
+            val folded = foldText(q)
             contacts.filter { c ->
-                c.name.contains(q, ignoreCase = true) ||
+                foldText(c.name).contains(folded) ||
+                    c.searchText.contains(folded) ||
                     (digits.length >= 2 && digits.all { it.isDigit() } && c.numbers.any { matchKey(it).contains(digits) })
             }
         }

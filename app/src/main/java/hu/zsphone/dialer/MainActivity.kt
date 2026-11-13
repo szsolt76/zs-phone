@@ -331,7 +331,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         ) { t ->
             when (t) {
                 0 -> KeypadScreen(contacts, dialNumber, lastDialed)
-                1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions)
+                1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions, contacts = contacts)
                 else -> ContactsScreen(
                     contacts,
                     showFavorites = settings.showFavorites,
@@ -378,7 +378,7 @@ private fun InfoBanner(title: String, body: String, button: String, onClick: () 
             .background(MaterialTheme.colorScheme.surface)
             .padding(20.dp)
     ) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(6.dp))
         Text(body, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
@@ -396,7 +396,7 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.surface)
             .padding(20.dp)
     ) {
-        Text(stringResource(R.string.set_default_title), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+        Text(stringResource(R.string.set_default_title), fontSize = 16.sp, fontWeight = FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.set_default_body), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -441,7 +441,7 @@ internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, onSelect
                     Text(
                         label,
                         fontSize = if (style == NavStyle.TEXT) 15.sp else 12.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (active) FontWeight.Medium else FontWeight.Light,
                         color = color,
                     )
                 }

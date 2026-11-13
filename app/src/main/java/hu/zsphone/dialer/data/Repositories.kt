@@ -26,11 +26,22 @@ data class Contact(
     val starred: Boolean = false,
     val photoThumbUri: String? = null,
     val photoUri: String? = null,
+    /** Kereséshez: e-mail, cég, beosztás, cím, megjegyzés, becenév – ékezet nélkül, kisbetűvel. */
+    val searchText: String = "",
 )
 
 data class CallerInfo(val name: String?, val photoUri: String?)
 
 fun normalizeNumber(n: String): String = n.filter { it.isDigit() || it == '+' }
+
+/** Ékezetek nélküli, kisbetűs alak a kereséshez („Kovács” → „kovacs”). */
+fun foldText(s: String): String =
+    java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .lowercase()
+
+/** Telefonszám-kulcs párosításhoz: az utolsó 9 számjegy (előtagtól függetlenül egyezik). */
+fun numberKey(n: String): String = n.filter { it.isDigit() }.takeLast(9)
 
 /** Kereséshez: +36… és 06… ugyanannak számítson (magyar belföldi előtag). */
 fun matchKey(n: String): String {
@@ -112,7 +123,36 @@ object ContactsRepository {
                 if (acc.numbers.none { normalizeNumber(it) == normalizeNumber(num) }) acc.numbers += num
             }
         }
-        return byId.map { (id, a) -> Contact(id, a.name, a.numbers.toList(), a.starred, a.thumb, a.photo) }
+        // További mezők a kereséshez
+        val extra = HashMap<Long, StringBuilder>()
+        val mimes = arrayOf(
+            ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+            ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE,
+        )
+        runCatching {
+            context.contentResolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DATA1, ContactsContract.Data.DATA4, ContactsContract.Data.MIMETYPE),
+                "${ContactsContract.Data.MIMETYPE} IN (${mimes.joinToString(",") { "?" }})", mimes, null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    if (id !in byId) continue
+                    val sb = extra.getOrPut(id) { StringBuilder() }
+                    c.getString(1)?.let { sb.append(it).append(' ') }
+                    if (c.getString(3) == ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE) {
+                        c.getString(2)?.let { sb.append(it).append(' ') } // beosztás (TITLE = DATA4)
+                    }
+                }
+            }
+        }
+        return byId.map { (id, a) ->
+            Contact(id, a.name, a.numbers.toList(), a.starred, a.thumb, a.photo,
+                searchText = foldText(extra[id]?.toString().orEmpty()))
+        }
     }
 
     /** Kedvenc (csillagozott) állapot – a Samsung Névjegyekkel közös. */

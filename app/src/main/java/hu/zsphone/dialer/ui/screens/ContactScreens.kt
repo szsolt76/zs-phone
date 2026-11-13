@@ -441,7 +441,7 @@ fun ContactEditScreen(
             TextButton(onClick = onCancel) { Text("Mégse", fontSize = 16.sp) }
             Text(
                 if (isNew) "Új névjegy" else "Szerkesztés",
-                fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp, fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
             )
@@ -458,7 +458,7 @@ fun ContactEditScreen(
                         newPhoto, removePhoto, account,
                     )
                 },
-            ) { Text("Mentés", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text("Mentés", fontSize = 16.sp, fontWeight = FontWeight.Normal) }
         }
 
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 32.dp + LocalNavOverlay.current)) {
@@ -620,7 +620,7 @@ private fun ThinDivider() {
 @Composable
 private fun DetailLabel(text: String) {
     Text(
-        text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        text, fontSize = 13.sp, fontWeight = FontWeight.Normal,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 28.dp, top = 18.dp, bottom = 6.dp),
     )

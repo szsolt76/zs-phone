@@ -3,10 +3,13 @@ package hu.zsphone.dialer.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /** Samsung One UI-szerű színek és formák. */
@@ -51,7 +54,20 @@ private val Dark = darkColorScheme(
     outlineVariant = Color(0xFF2A2A2A),
 )
 
+/** One UI-szerű vékony betűk: minden szöveg alapból Light, a címkék (gombok) Normal. */
+private val ThinTypography: Typography = Typography().let { b ->
+    fun TextStyle.light() = copy(fontWeight = FontWeight.Light)
+    fun TextStyle.regular() = copy(fontWeight = FontWeight.Normal)
+    b.copy(
+        displayLarge = b.displayLarge.light(), displayMedium = b.displayMedium.light(), displaySmall = b.displaySmall.light(),
+        headlineLarge = b.headlineLarge.light(), headlineMedium = b.headlineMedium.light(), headlineSmall = b.headlineSmall.light(),
+        titleLarge = b.titleLarge.light(), titleMedium = b.titleMedium.light(), titleSmall = b.titleSmall.light(),
+        bodyLarge = b.bodyLarge.light(), bodyMedium = b.bodyMedium.light(), bodySmall = b.bodySmall.light(),
+        labelLarge = b.labelLarge.regular(), labelMedium = b.labelMedium.regular(), labelSmall = b.labelSmall.regular(),
+    )
+}
+
 @Composable
 fun ZsPhoneTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = ThinTypography, content = content)
 }

@@ -24,7 +24,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.text.font.FontWeight
+import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.foldText
 import hu.zsphone.dialer.data.matchKey
+import hu.zsphone.dialer.data.numberKey
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -91,20 +94,32 @@ fun RecentsScreen(
     initiallyExpanded: Long? = null,
     swipeEnabled: Boolean = true,
     initialFilter: CallFilter = CallFilter.ALL,
+    contacts: List<Contact> = emptyList(),
 ) {
     val context = LocalContext.current
     val contactNav = LocalContactNav.current
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var query by rememberSaveable { mutableStateOf("") }
-    val missedCount = remember(entries) { entries.count { it.type == CallLog.Calls.MISSED_TYPE } }
-    val filtered = remember(entries, filter, query) {
+    // A hívásnapló gyorsítótárazott képét/nevét az alapértelmezett tárcsázónak kellene kitöltenie,
+    // ezért a névjegyekből pótoljuk telefonszám alapján.
+    val resolved = remember(entries, contacts) {
+        val byKey = HashMap<String, Contact>()
+        contacts.forEach { c -> c.numbers.forEach { n -> numberKey(n).takeIf { it.length >= 7 }?.let { byKey.putIfAbsent(it, c) } } }
+        entries.map { e ->
+            val c = numberKey(e.number).takeIf { it.length >= 7 }?.let { byKey[it] }
+            if (c == null) e else e.copy(name = e.name ?: c.name, photoUri = e.photoUri ?: c.photoThumbUri ?: c.photoUri)
+        }
+    }
+    val missedCount = remember(resolved) { resolved.count { it.type == CallLog.Calls.MISSED_TYPE } }
+    val filtered = remember(resolved, filter, query) {
         val q = query.trim()
         val digits = matchKey(q)
-        entries.filter { e ->
+        val folded = foldText(q)
+        resolved.filter { e ->
             filter.matches(e.type) && (
                 q.isEmpty() ||
-                    (e.name?.contains(q, ignoreCase = true) == true) ||
+                    (e.name?.let { foldText(it).contains(folded) } == true) ||
                     (digits.length >= 2 && digits.all { it.isDigit() } && matchKey(e.number).contains(digits))
                 )
         }
@@ -293,7 +308,7 @@ fun FilterPill(label: String, selected: Boolean, badge: Int? = null, onClick: ()
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Normal else FontWeight.Light)
         if (badge != null) {
             Spacer(Modifier.width(6.dp))
             Box(
@@ -302,7 +317,7 @@ fun FilterPill(label: String, selected: Boolean, badge: Int? = null, onClick: ()
                     .background(OneUi.Missed)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(badge.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(badge.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Normal) }
         }
     }
 }

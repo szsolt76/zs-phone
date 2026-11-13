@@ -263,7 +263,7 @@ fun DialPad(
                             digit,
                             fontSize = if (ch == '*' || ch == '#') 30.sp else 32.sp,
                             color = digitColor,
-                            fontWeight = FontWeight.Normal,
+                            fontWeight = FontWeight.Light,
                         )
                         Text(
                             letters.ifEmpty { " " },
