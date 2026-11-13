@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,8 +89,11 @@ fun FavoritesSection(
     val cellHeightPx = with(density) { (if (grid) GRID_CELL_HEIGHT else LIST_ROW_HEIGHT).toPx() }
 
     // Helyi sorrend: húzás közben ez változik, elengedéskor mentjük
-    var order by remember(favorites) { mutableStateOf(favorites) }
+    // FIGYELEM: nem kulcsoljuk a favorites-re – különben minden mentés után új State jönne létre,
+    // és a futó húzáskezelő a régit írná (ezért nem működött a második átrendezés).
+    var order by remember { mutableStateOf(favorites) }
     var draggingId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(favorites) { if (draggingId == null) order = favorites }
     var dragPos by remember { mutableStateOf(Offset.Zero) }
     var widthPx by remember { mutableIntStateOf(1) }
     val latestOrder by rememberUpdatedState(order)
