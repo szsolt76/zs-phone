@@ -17,6 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.text.font.FontWeight
+import hu.zsphone.dialer.data.matchKey
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -81,10 +89,25 @@ fun RecentsScreen(
     onChanged: () -> Unit,
     initiallyExpanded: Long? = null,
     swipeEnabled: Boolean = true,
+    initialFilter: CallFilter = CallFilter.ALL,
 ) {
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    val groups = remember(entries) { entries.groupBy { dayLabel(it.date) }.toList() }
+    var filter by rememberSaveable { mutableStateOf(initialFilter) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val missedCount = remember(entries) { entries.count { it.type == CallLog.Calls.MISSED_TYPE } }
+    val filtered = remember(entries, filter, query) {
+        val q = query.trim()
+        val digits = matchKey(q)
+        entries.filter { e ->
+            filter.matches(e.type) && (
+                q.isEmpty() ||
+                    (e.name?.contains(q, ignoreCase = true) == true) ||
+                    (digits.length >= 2 && digits.all { it.isDigit() } && matchKey(e.number).contains(digits))
+                )
+        }
+    }
+    val groups = remember(filtered) { filtered.groupBy { dayLabel(it.date) }.toList() }
 
     LazyColumn(
         Modifier
@@ -93,10 +116,45 @@ fun RecentsScreen(
         contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Előzmények") }
-        if (entries.isEmpty()) {
+        item {
+            TextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Keresés név vagy szám alapján") },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, "Törlés") }
+                },
+                singleLine = true,
+                shape = OneUi.CardShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            )
+        }
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(CallFilter.entries.size) { i ->
+                    val f = CallFilter.entries[i]
+                    FilterPill(
+                        label = f.label,
+                        selected = filter == f,
+                        badge = if (f == CallFilter.MISSED && missedCount > 0) missedCount else null,
+                    ) { filter = f; expanded = null }
+                }
+            }
+        }
+        if (filtered.isEmpty()) {
             item {
                 Text(
-                    "Nincsenek hívások",
+                    if (entries.isEmpty()) "Nincsenek hívások" else "Nincs a szűrésnek megfelelő hívás",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(40.dp),
                 )
@@ -202,5 +260,44 @@ fun ActionChip(icon: ImageVector, label: String, tint: Color, onClick: () -> Uni
         ) { Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp)) }
         Spacer(Modifier.height(4.dp))
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+enum class CallFilter(val label: String) {
+    ALL("Összes"), MISSED("Nem fogadott"), INCOMING("Bejövő"), OUTGOING("Kimenő"), REJECTED("Elutasított");
+
+    fun matches(type: Int): Boolean = when (this) {
+        ALL -> true
+        MISSED -> type == CallLog.Calls.MISSED_TYPE
+        INCOMING -> type == CallLog.Calls.INCOMING_TYPE
+        OUTGOING -> type == CallLog.Calls.OUTGOING_TYPE
+        REJECTED -> type == CallLog.Calls.REJECTED_TYPE || type == CallLog.Calls.BLOCKED_TYPE
+    }
+}
+
+/** One UI-szerű szűrő „pirula”, opcionális darabszám-jelvénnyel. */
+@Composable
+fun FilterPill(label: String, selected: Boolean, badge: Int? = null, onClick: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surface
+    val fg = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier
+            .clip(CircleShape)
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = fg, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        if (badge != null) {
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(OneUi.Missed)
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(badge.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }

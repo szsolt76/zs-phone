@@ -134,14 +134,32 @@ class ScreenshotTest {
 
     @Test fun settings() = paparazzi.snapshot {
         ZsPhoneTheme {
-            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.2.0",
+            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.6.0",
                 onChange = {}, onRequestDefault = {}, onBack = {})
         }
     }
 
+    @Test fun settings_appearance() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.6.0",
+                onChange = {}, onRequestDefault = {}, onBack = {}, initialPage = "APPEARANCE")
+        }
+    }
+
+    @Test fun settings_contacts_dark() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.6.0",
+                onChange = {}, onRequestDefault = {}, onBack = {}, initialPage = "CONTACTS")
+        }
+    }
+
+    @Test fun recents_filter_missed() = paparazzi.snapshot {
+        Frame(1) { RecentsScreen(calls, onChanged = {}, initialFilter = hu.zsphone.dialer.ui.screens.CallFilter.MISSED) }
+    }
+
     @Test fun settings_dark() = paparazzi.snapshot {
         ZsPhoneTheme(dark = true) {
-            SettingsScreen(AppSettings(), isDefaultDialer = false, versionName = "0.2.0",
+            SettingsScreen(AppSettings(), isDefaultDialer = false, versionName = "0.6.0",
                 onChange = {}, onRequestDefault = {}, onBack = {})
         }
     }
