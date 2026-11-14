@@ -1,4 +1,9 @@
-# Zs Phone 1.0.5
+# Zs Phone 1.0.6
+
+- **Elrejtés hívás után** (Beállítások → Hívások → Hívás vége): bekapcsolva a hívás végén az app a háttérbe kerül,
+  visszatérsz a kezdőképernyőre / az előző alkalmazáshoz. Nem zárul be, legközelebb ugyanott folytatódik.
+
+## 1.0.5
 
 - **Javítva: a nem fogadott hívás értesítés megmarad** – az app maga észleli a nem fogadott hívást
   (nem a rendszer üzenetére vár, ami pl. Honor telefonokon nem érkezik meg), azonnal, várakozás nélkül,, és értesítést tesz ki

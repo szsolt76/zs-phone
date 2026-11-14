@@ -114,6 +114,8 @@ import hu.zsphone.dialer.ui.theme.OneUi
 import hu.zsphone.dialer.ui.theme.ZsPhoneTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import hu.zsphone.dialer.telecom.CallManager
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -127,6 +129,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         SettingsStore.init(this)
         handleIntent(intent)
+        // Hívás vége → ha be van kapcsolva, az app a háttérbe kerül (nem zárul be)
+        lifecycleScope.launch {
+            var hadCall = CallManager.primary.value != null
+            CallManager.primary.collect { call ->
+                if (call != null) hadCall = true
+                else if (hadCall) {
+                    hadCall = false
+                    if (SettingsStore.state.value.hideAfterCall) moveTaskToBack(true)
+                }
+            }
+        }
         setContent {
             val settings by SettingsStore.state.collectAsStateWithLifecycle()
             val dark = when (settings.themeMode) {

@@ -275,6 +275,13 @@ fun SettingsScreen(
                                 settings.keypadHaptic) { v -> onChange { it.copy(keypadHaptic = v) } }
                         }
                     }
+                    section("Hívás vége")
+                    item {
+                        Group {
+                            SwitchRow("Elrejtés hívás után", "A hívás végén az app a háttérbe kerül (nem zárul be)",
+                                settings.hideAfterCall) { v -> onChange { it.copy(hideAfterCall = v) } }
+                        }
+                    }
                     radioSection("Névjegykép a hívásképernyőn", PHOTO_LABELS, settings.inCallPhoto.ordinal) { i ->
                         onChange { it.copy(inCallPhoto = InCallPhoto.entries[i]) }
                     }

@@ -53,6 +53,8 @@ data class AppSettings(
     val highRefreshRate: Boolean = true,
     val keypadTone: KeypadTone = KeypadTone.SYSTEM,
     val keypadHaptic: Boolean = true,
+    /** Hívás végén az app a háttérbe kerül (nem zárul be). */
+    val hideAfterCall: Boolean = false,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -85,6 +87,7 @@ object SettingsStore {
             highRefreshRate = p.getBoolean("high_refresh", true),
             keypadTone = p.enum("keypad_tone", KeypadTone.SYSTEM),
             keypadHaptic = p.getBoolean("keypad_haptic", true),
+            hideAfterCall = p.getBoolean("hide_after_call", false),
         )
     }
 
@@ -111,6 +114,7 @@ object SettingsStore {
             ?.putBoolean("high_refresh", s.highRefreshRate)
             ?.putString("keypad_tone", s.keypadTone.name)
             ?.putBoolean("keypad_haptic", s.keypadHaptic)
+            ?.putBoolean("hide_after_call", s.hideAfterCall)
             ?.apply()
     }
 
