@@ -106,6 +106,7 @@ object CallLogRepository {
                 )
             }
         }
+        hu.zsphone.dialer.telecom.MissedCalls.cancel(context)
         // Alapértelmezett tárcsázóként törölhetjük a nem fogadott hívás értesítést
         runCatching {
             context.getSystemService(android.telecom.TelecomManager::class.java).cancelMissedCallsNotification()

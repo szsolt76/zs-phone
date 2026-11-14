@@ -96,6 +96,7 @@ import hu.zsphone.dialer.data.ThemeMode
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.util.applyRefreshRate
 import hu.zsphone.dialer.telecom.CallNotifications
+import hu.zsphone.dialer.telecom.MissedCalls
 import hu.zsphone.dialer.ui.AvatarDefault
 import hu.zsphone.dialer.ui.LocalAvatarDefault
 import hu.zsphone.dialer.ui.LocalNavOverlay
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
 
     private var dialNumber by mutableStateOf("")
     private var refreshTick by mutableIntStateOf(0)
+    private var openRecentsTick by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -143,7 +145,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath)
                 ) {
-                    PhoneApp(dialNumber, refreshTick)
+                    PhoneApp(dialNumber, refreshTick, openRecentsTick)
                 }
             }
         }
@@ -162,6 +164,7 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(i: Intent?) {
         val data = i?.data
         if (data?.scheme == "tel") dialNumber = data.schemeSpecificPart.orEmpty()
+        if (i?.getBooleanExtra(MissedCalls.EXTRA_OPEN_RECENTS, false) == true) openRecentsTick++
     }
 }
 
@@ -173,7 +176,7 @@ private val TAB_ICONS = listOf(
 )
 
 @Composable
-private fun PhoneApp(dialNumber: String, refreshTick: Int) {
+private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int = 0) {
     val context = LocalContext.current
     val settings by SettingsStore.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable {
@@ -220,6 +223,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
         if (!isDefault) requestRole() else permLauncher.launch(permissions)
     }
     LaunchedEffect(dialNumber) { if (dialNumber.isNotEmpty()) { tab = 0; showSettings = false } }
+    LaunchedEffect(openRecentsTick) { if (openRecentsTick > 0) { tab = 1; showSettings = false } }
     var fsiOk by remember { mutableStateOf(true) }
     var notifOk by remember { mutableStateOf(true) }
     LaunchedEffect(refreshTick, permTick) {

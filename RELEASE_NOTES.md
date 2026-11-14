@@ -1,4 +1,10 @@
-# Zs Phone 1.0.2
+# Zs Phone 1.0.3
+
+- **Nem fogadott hívás értesítés az apptól**: a **Visszahívás** gomb zárolt képernyőn is azonnal hívást indít
+  (feloldás nélkül, a hívásképernyő a zárolt képernyő fölött jelenik meg); **Üzenet** gomb is van.
+  Koppintásra az Előzmények nyílik meg; az értesítés eltüntetése olvasottnak jelöli a nem fogadott hívásokat.
+
+## 1.0.2
 
 - **Gyorstörlés (X)** a Névjegyek keresőmezőjében is (az Előzményekben már volt)
 
