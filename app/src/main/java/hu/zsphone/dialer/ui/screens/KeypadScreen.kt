@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.zsphone.dialer.data.Contact
+import hu.zsphone.dialer.data.KeypadTone
 import hu.zsphone.dialer.data.matchKey
 import hu.zsphone.dialer.data.normalizeNumber
 import hu.zsphone.dialer.telecom.CallActions
@@ -73,6 +74,8 @@ fun KeypadScreen(
     contacts: List<Contact>,
     incomingNumber: String,
     lastDialed: String?,
+    keypadTone: KeypadTone = KeypadTone.SYSTEM,
+    keypadHaptic: Boolean = true,
 ) {
     val context = LocalContext.current
     val contactNav = LocalContactNav.current
@@ -157,7 +160,7 @@ fun KeypadScreen(
         DialPad(
             onKey = { ch ->
                 number += ch
-                TONES[ch]?.let { tone?.startTone(it, 120) }
+                if (toneAllowed(context, keypadTone)) TONES[ch]?.let { tone?.startTone(it, 120) }
             },
             onLongKey = { ch ->
                 when (ch) {
@@ -166,6 +169,7 @@ fun KeypadScreen(
                 }
             },
             modifier = Modifier.padding(horizontal = 28.dp),
+            haptics = keypadHaptic,
         )
 
         // ---- hívás gomb + törlés ----
@@ -232,6 +236,7 @@ fun DialPad(
     modifier: Modifier = Modifier,
     digitColor: Color = MaterialTheme.colorScheme.onBackground,
     letterColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    haptics: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
     Column(modifier) {
@@ -248,11 +253,11 @@ fun DialPad(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(bounded = true),
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onKey(ch)
                                 },
                                 onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onLongKey(ch)
                                 },
                             ),
@@ -275,5 +280,21 @@ fun DialPad(
                 }
             }
         }
+    }
+}
+
+/** Szóljon-e a billentyűhang: beállítás, illetve „Rendszer szerint” módban a telefon beállítása és csengőmódja. */
+private fun toneAllowed(context: android.content.Context, mode: KeypadTone): Boolean = when (mode) {
+    KeypadTone.ON -> true
+    KeypadTone.OFF -> false
+    KeypadTone.SYSTEM -> {
+        val systemOn = runCatching {
+            android.provider.Settings.System.getInt(
+                context.contentResolver, android.provider.Settings.System.DTMF_TONE_WHEN_DIALING, 1,
+            ) == 1
+        }.getOrDefault(true)
+        val ringerNormal = context.getSystemService(android.media.AudioManager::class.java)
+            ?.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL
+        systemOn && ringerNormal
     }
 }

@@ -27,6 +27,9 @@ enum class AccentColor(val light: Long, val dark: Long, val label: String) {
 /** Kép nélküli névjegyek megjelenése. */
 enum class AvatarStyle { INITIAL, ICON, CUSTOM }
 
+/** Billentyűhang a tárcsázón. SYSTEM = a telefon „Tárcsázási hangok” beállítása + csengőmód szerint. */
+enum class KeypadTone { SYSTEM, ON, OFF }
+
 enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN, HALF }
 
 data class AppSettings(
@@ -48,6 +51,8 @@ data class AppSettings(
     val emailPackage: String? = null,
     /** A kijelző legmagasabb frissítési gyakoriságának kérése (pl. 120 Hz). */
     val highRefreshRate: Boolean = true,
+    val keypadTone: KeypadTone = KeypadTone.SYSTEM,
+    val keypadHaptic: Boolean = true,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -78,6 +83,8 @@ object SettingsStore {
             customAvatarPath = p.getString("avatar_path", null),
             emailPackage = p.getString("email_pkg", null),
             highRefreshRate = p.getBoolean("high_refresh", true),
+            keypadTone = p.enum("keypad_tone", KeypadTone.SYSTEM),
+            keypadHaptic = p.getBoolean("keypad_haptic", true),
         )
     }
 
@@ -102,6 +109,8 @@ object SettingsStore {
             ?.putString("avatar_path", s.customAvatarPath)
             ?.putString("email_pkg", s.emailPackage)
             ?.putBoolean("high_refresh", s.highRefreshRate)
+            ?.putString("keypad_tone", s.keypadTone.name)
+            ?.putBoolean("keypad_haptic", s.keypadHaptic)
             ?.apply()
     }
 

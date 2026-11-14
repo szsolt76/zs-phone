@@ -316,7 +316,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int) {
             modifier = Modifier.fillMaxSize(),
         ) { t ->
             when (t) {
-                0 -> KeypadScreen(contacts, dialNumber, lastDialed)
+                0 -> KeypadScreen(contacts, dialNumber, lastDialed, settings.keypadTone, settings.keypadHaptic)
                 1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions, contacts = contacts)
                 else -> ContactsScreen(
                     contacts,

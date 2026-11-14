@@ -62,6 +62,7 @@ import hu.zsphone.dialer.data.EmailApp
 import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.data.InCallPhoto
+import hu.zsphone.dialer.data.KeypadTone
 import hu.zsphone.dialer.data.NavStyle
 import hu.zsphone.dialer.data.StartScreen
 import hu.zsphone.dialer.data.TabAnimation
@@ -89,6 +90,7 @@ private val ANIM_LABELS = listOf("Nincs", "Csúsztatás", "Áttűnés")
 private val START_LABELS = listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utoljára használt")
 private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok")
 private val FAV_TAP_LABELS = listOf("Műveletek lenyitása", "Hívás", "Üzenet", "Névjegy adatai")
+private val KEYPAD_TONE_LABELS = listOf("Rendszer szerint", "Bekapcsolva", "Kikapcsolva (néma)")
 private val AVATAR_LABELS = listOf("Kezdőbetű", "Általános ikon", "Saját kép")
 private val PHOTO_LABELS = listOf("Csak ikon", "Kis kép", "Nagy kép", "Teljes képernyő", "Félképernyős, átmenetes")
 
@@ -158,7 +160,7 @@ fun SettingsScreen(
                             }
                             Divider()
                             NavRow(Icons.Filled.Call, Green, "Hívások",
-                                "Névjegykép: ${PHOTO_LABELS[settings.inCallPhoto.ordinal].lowercase()}") {
+                                (if (settings.keypadTone == KeypadTone.OFF) "Néma billentyűk · " else "") + "Névjegykép: ${PHOTO_LABELS[settings.inCallPhoto.ordinal].lowercase()}") {
                                 pageName = Page.CALLS.name
                             }
                         }
@@ -264,6 +266,15 @@ fun SettingsScreen(
                 }
 
                 Page.CALLS -> {
+                    radioSection("Billentyűhang a tárcsázón", KEYPAD_TONE_LABELS, settings.keypadTone.ordinal) { i ->
+                        onChange { it.copy(keypadTone = KeypadTone.entries[i]) }
+                    }
+                    item {
+                        Group {
+                            SwitchRow("Rezgés érintéskor", "Rövid rezgés a billentyűk megnyomásakor",
+                                settings.keypadHaptic) { v -> onChange { it.copy(keypadHaptic = v) } }
+                        }
+                    }
                     radioSection("Névjegykép a hívásképernyőn", PHOTO_LABELS, settings.inCallPhoto.ordinal) { i ->
                         onChange { it.copy(inCallPhoto = InCallPhoto.entries[i]) }
                     }
