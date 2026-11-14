@@ -91,6 +91,16 @@ object CallLogRepository {
         return out
     }
 
+    /** Új (meg nem nézett) nem fogadott hívások száma. */
+    fun newMissedCount(context: Context): Int {
+        if (!context.has(Manifest.permission.READ_CALL_LOG)) return 0
+        return context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls._ID),
+            "${CallLog.Calls.TYPE}=? AND ${CallLog.Calls.NEW}=1",
+            arrayOf(CallLog.Calls.MISSED_TYPE.toString()), null,
+        )?.use { it.count } ?: 0
+    }
+
     /** Nem fogadott hívások olvasottnak jelölése + a rendszer értesítésének törlése. */
     fun markMissedRead(context: Context) {
         if (context.has(Manifest.permission.WRITE_CALL_LOG)) {

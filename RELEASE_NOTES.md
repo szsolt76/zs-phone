@@ -1,4 +1,10 @@
-# Zs Phone 1.0.3
+# Zs Phone 1.0.4
+
+- **Javítva: a nem fogadott hívás értesítés megmarad** – az app maga észleli a nem fogadott hívást
+  (nem a rendszer üzenetére vár, ami egyes Samsung telefonokon nem érkezik meg), és értesítést tesz ki
+  **Visszahívás** (zárolt képernyőn is működik) és **Üzenet** gombbal.
+
+## 1.0.3
 
 - **Nem fogadott hívás értesítés az apptól**: a **Visszahívás** gomb zárolt képernyőn is azonnal hívást indít
   (feloldás nélkül, a hívásképernyő a zárolt képernyő fölött jelenik meg); **Üzenet** gomb is van.
