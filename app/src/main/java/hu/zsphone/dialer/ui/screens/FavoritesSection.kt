@@ -2,7 +2,12 @@ package hu.zsphone.dialer.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Path
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -68,7 +73,7 @@ import hu.zsphone.dialer.ui.theme.OneUi
 private val GRID_CELL_HEIGHT = 104.dp
 private val LIST_ROW_HEIGHT = 68.dp
 private const val GRID_COLUMNS = 4
-private val PANEL_HEIGHT = 84.dp
+private val PANEL_HEIGHT = 128.dp
 
 /**
  * Kedvencek rács- vagy listanézetben, hosszú nyomás után húzással átrendezhetők.
@@ -109,6 +114,8 @@ fun FavoritesSection(
     // Lenyíló műveletpanel (Hívás / Üzenet / Kedvenc / Adatok) – a sor alatt nyílik,
     // az alatta lévő elemek lejjebb csúsznak, mint a rendes névjegyeknél.
     var expandedId by remember { mutableStateOf<Long?>(null) }
+    // Az app elhagyásakor (pl. hívás indításakor) a panel bezárul, visszatéréskor nem marad nyitva
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { expandedId = null }
     val panelFullPx = with(density) { PANEL_HEIGHT.toPx() }
     val expandedIndex = order.indexOfFirst { it.id == expandedId }
     val panelPx by animateFloatAsState(
@@ -118,6 +125,7 @@ fun FavoritesSection(
     val last = remember { PanelMemo() }
     if (expandedIndex >= 0) {
         last.row = expandedIndex / columns
+        last.col = expandedIndex % columns
         last.contact = order[expandedIndex]
     }
     val panelRow = last.row
@@ -180,9 +188,11 @@ fun FavoritesSection(
                     )
                 }
         ) {
-            // lenyíló panel
+            // lenyíló panel: név + szám fejléc, csúcs a kiválasztott ikonra, azonos háttérszín
             val pc = panelContact
             if (pc != null && panelPx > 0.5f) {
+                val tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
+                val notchX = with(density) { ((last.col + 0.5f) * cellWidthPx).toDp() }
                 Box(
                     Modifier
                         .graphicsLayer { translationY = (panelRow + 1) * cellHeightPx }
@@ -190,23 +200,56 @@ fun FavoritesSection(
                         .height(with(density) { panelPx.toDp() })
                         .clip(RectangleShape)
                 ) {
-                    Row(
+                    Column(
                         Modifier
                             .fillMaxWidth()
                             .height(PANEL_HEIGHT)
                             .graphicsLayer { alpha = panelPx / panelFullPx },
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val n = pc.numbers.first()
-                        ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) { CallActions.placeCall(context, n) }
-                        ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) { CallActions.sendSms(context, n) }
-                        ActionChip(Icons.Filled.Star, "Kedvenc", Color(0xFFFFB300)) {
-                            ContactsRepository.setStarred(context, pc.id, false)
-                            expandedId = null
-                            onChanged()
+                        // csúcs a kiválasztott névjegy alatt
+                        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+                            val cx = notchX.toPx()
+                            val w = 11.dp.toPx()
+                            drawPath(
+                                Path().apply {
+                                    moveTo(cx - w, size.height); lineTo(cx, 0f); lineTo(cx + w, size.height); close()
+                                },
+                                tint,
+                            )
                         }
-                        ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) { contactNav.openDetail(pc.id) }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(tint)
+                                .padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val n = pc.numbers.first()
+                            Text(
+                                "${pc.name} · $n", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) {
+                                    expandedId = null; CallActions.placeCall(context, n)
+                                }
+                                ActionChip(Icons.AutoMirrored.Outlined.Message, "Üzenet", MaterialTheme.colorScheme.primary) {
+                                    expandedId = null; CallActions.sendSms(context, n)
+                                }
+                                ActionChip(Icons.Filled.Star, "Kedvenc", Color(0xFFFFB300)) {
+                                    ContactsRepository.setStarred(context, pc.id, false)
+                                    expandedId = null
+                                    onChanged()
+                                }
+                                ActionChip(Icons.Outlined.AccountCircle, "Adatok", MaterialTheme.colorScheme.onSurfaceVariant) {
+                                    expandedId = null; contactNav.openDetail(pc.id)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -324,5 +367,6 @@ private fun ListRow(c: Contact, onClick: () -> Unit) {
 /** Az utoljára kinyitott panel helye (összecsukó animációhoz); szándékosan nem State. */
 private class PanelMemo {
     var row: Int = 0
+    var col: Int = 0
     var contact: Contact? = null
 }

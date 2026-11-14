@@ -1,4 +1,11 @@
-# Zs Phone 1.0.6
+# Zs Phone 1.0.7
+
+- **Kedvencek lenyíló panelje**:
+  - használat után (Hívás / Üzenet / Adatok) **automatikusan bezárul**, és akkor is, ha elhagyod az appot
+  - a panel tetején a **névjegy neve és száma** látszik
+  - **kis csúcs mutat a kiválasztott ikonra**, a kiválasztott ikon és a panel háttere azonos, így egyértelmű, kihez tartozik
+
+## 1.0.6
 
 - **Elrejtés hívás után** (Beállítások → Hívások → Hívás vége): bekapcsolva a hívás végén az app a háttérbe kerül,
   visszatérsz a kezdőképernyőre / az előző alkalmazáshoz. Nem zárul be, legközelebb ugyanott folytatódik.
