@@ -1,4 +1,10 @@
-# Zs Phone 1.0.7
+# Zs Phone 1.1.0
+
+- **Kedvencek: folyamatos panelváltás** – ha nyitott panel mellett másik kedvencre koppintasz,
+  a panel előbb animálva **visszazáródik**, majd a kiválasztott névjegy alatt animálva **lenyílik**
+- Az app elhagyásakor a panel azonnal, animáció nélkül záródik
+
+## 1.0.7
 
 - **Kedvencek lenyíló panelje**:
   - használat után (Hívás / Üzenet / Adatok) **automatikusan bezárul**, és akkor is, ha elhagyod az appot

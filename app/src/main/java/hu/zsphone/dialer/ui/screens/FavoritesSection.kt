@@ -1,6 +1,8 @@
 package hu.zsphone.dialer.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -41,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import hu.zsphone.dialer.data.Contact
+import kotlinx.coroutines.launch
 import hu.zsphone.dialer.data.FavoriteTap
 import hu.zsphone.dialer.data.FavoritesView
 import hu.zsphone.dialer.telecom.CallActions
@@ -113,23 +117,41 @@ fun FavoritesSection(
 
     // Lenyíló műveletpanel (Hívás / Üzenet / Kedvenc / Adatok) – a sor alatt nyílik,
     // az alatta lévő elemek lejjebb csúsznak, mint a rendes névjegyeknél.
+    // expandedId = amit a felhasználó kért; shownId = akihez a panel épp tartozik (animáció közben is)
     var expandedId by remember { mutableStateOf<Long?>(null) }
-    // Az app elhagyásakor (pl. hívás indításakor) a panel bezárul, visszatéréskor nem marad nyitva
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { expandedId = null }
+    var shownId by remember { mutableStateOf<Long?>(null) }
+    val panelAnim = remember { Animatable(0f) }
+    val panelScope = rememberCoroutineScope()
+    // Az app elhagyásakor (pl. hívás indításakor) a panel azonnal bezárul, visszatéréskor nem marad nyitva
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        expandedId = null; shownId = null
+        panelScope.launch { panelAnim.snapTo(0f) }
+    }
+    // Másik kedvencre koppintva: előbb animálva becsukódik, majd az új névjegy alatt animálva lenyílik
+    LaunchedEffect(expandedId) {
+        val target = expandedId
+        if (shownId != null && shownId != target && panelAnim.value > 0f) {
+            panelAnim.animateTo(0f, tween(200, easing = FastOutLinearInEasing))
+        }
+        if (target != null) {
+            shownId = target
+            panelAnim.animateTo(1f, tween(260, easing = LinearOutSlowInEasing))
+        } else {
+            panelAnim.animateTo(0f, tween(220, easing = FastOutLinearInEasing))
+            shownId = null
+        }
+    }
     val panelFullPx = with(density) { PANEL_HEIGHT.toPx() }
-    val expandedIndex = order.indexOfFirst { it.id == expandedId }
-    val panelPx by animateFloatAsState(
-        if (expandedIndex >= 0) panelFullPx else 0f, tween(220), label = "panel",
-    )
-    // összecsukás közben is maradjon a helyén a panel
+    val shownIndex = order.indexOfFirst { it.id == shownId }
+    val panelPx = if (shownIndex >= 0) panelAnim.value * panelFullPx else 0f
     val last = remember { PanelMemo() }
-    if (expandedIndex >= 0) {
-        last.row = expandedIndex / columns
-        last.col = expandedIndex % columns
-        last.contact = order[expandedIndex]
+    if (shownIndex >= 0) {
+        last.row = shownIndex / columns
+        last.col = shownIndex % columns
+        last.contact = order[shownIndex]
     }
     val panelRow = last.row
-    val panelContact = last.contact
+    val panelContact = if (shownIndex >= 0) last.contact else null
     fun handleTap(c: Contact) {
         if (expandOnTap) expandedId = if (expandedId == c.id) null else c.id else onTap(c)
     }
@@ -281,7 +303,7 @@ fun FavoritesSection(
                         )
                 ) {
                     if (grid) {
-                        GridCell(c, tapAction, highlighted = c.id == expandedId) { handleTap(c) }
+                        GridCell(c, tapAction, highlighted = c.id == shownId && panelPx > 0.5f) { handleTap(c) }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             SwipeActions(
