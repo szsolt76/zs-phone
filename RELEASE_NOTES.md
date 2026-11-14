@@ -1,4 +1,9 @@
-# Zs Phone 1.1.0
+# Zs Phone 1.1.1
+
+- **Kedvencek: összefüggő mező** – a kinyitott kedvenc és a lenyíló panel egyetlen közös mezőt alkot,
+  vékony, kicsit világosabb kerettel; nincs felfelé mutató nyíl/csúcs, és a kinyitott kedvenc jelvénye is eltűnik
+
+## 1.1.0
 
 - **Kedvencek: folyamatos panelváltás** – ha nyitott panel mellett másik kedvencre koppintasz,
   a panel előbb animálva **visszazáródik**, majd a kiválasztott névjegy alatt animálva **lenyílik**

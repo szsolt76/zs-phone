@@ -8,6 +8,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.foundation.layout.Arrangement
@@ -210,11 +214,32 @@ fun FavoritesSection(
                     )
                 }
         ) {
-            // lenyíló panel: név + szám fejléc, csúcs a kiválasztott ikonra, azonos háttérszín
+            // lenyíló panel: a kiválasztott kedvenccel EGY összefüggő mezőt alkot,
+            // közös háttérrel és vékony, kicsit világosabb kerettel
             val pc = panelContact
             if (pc != null && panelPx > 0.5f) {
                 val tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f)
-                val notchX = with(density) { ((last.col + 0.5f) * cellWidthPx).toDp() }
+                val frame = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                val fieldAlpha = panelPx / panelFullPx
+                Canvas(Modifier.matchParentSize()) {
+                    val r = 20.dp.toPx()
+                    val inset = 3.dp.toPx()
+                    val cellTop = panelRow * cellHeightPx + inset
+                    val cellLeft = last.col * cellWidthPx + inset
+                    val cellRight = (last.col + 1) * cellWidthPx - inset
+                    val panelTop = (panelRow + 1) * cellHeightPx
+                    val panelBottom = panelTop + panelPx - inset
+                    // a kiválasztott cella lenyúlik a panelbe, így az egyesítés hézagmentes
+                    val cell = Path().apply {
+                        addRoundRect(RoundRect(cellLeft, cellTop, cellRight, panelTop + r, CornerRadius(r)))
+                    }
+                    val panel = Path().apply {
+                        addRoundRect(RoundRect(inset, panelTop, size.width - inset, panelBottom, CornerRadius(r)))
+                    }
+                    val field = Path.combine(PathOperation.Union, cell, panel)
+                    drawPath(field, tint.copy(alpha = tint.alpha * fieldAlpha))
+                    drawPath(field, frame.copy(alpha = frame.alpha * fieldAlpha), style = Stroke(width = 1.dp.toPx()))
+                }
                 Box(
                     Modifier
                         .graphicsLayer { translationY = (panelRow + 1) * cellHeightPx }
@@ -228,24 +253,11 @@ fun FavoritesSection(
                             .height(PANEL_HEIGHT)
                             .graphicsLayer { alpha = panelPx / panelFullPx },
                     ) {
-                        // csúcs a kiválasztott névjegy alatt
-                        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
-                            val cx = notchX.toPx()
-                            val w = 11.dp.toPx()
-                            drawPath(
-                                Path().apply {
-                                    moveTo(cx - w, size.height); lineTo(cx, 0f); lineTo(cx + w, size.height); close()
-                                },
-                                tint,
-                            )
-                        }
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 6.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(tint)
-                                .padding(vertical = 8.dp),
+                                .padding(top = 6.dp, bottom = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             val n = pc.numbers.first()
@@ -324,7 +336,7 @@ fun FavoritesSection(
 private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = false, onClick: () -> Unit) {
     // A jelvény azt a műveletet mutatja, amit az érintés végez
     val (badgeIcon, badgeColor) = when (tapAction) {
-        FavoriteTap.EXPAND -> (if (highlighted) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown) to Color(0xFF8C8C8C)
+        FavoriteTap.EXPAND -> Icons.Filled.KeyboardArrowDown to Color(0xFF8C8C8C)
         FavoriteTap.CALL -> Icons.Outlined.Call to OneUi.CallGreen
         FavoriteTap.MESSAGE -> Icons.AutoMirrored.Outlined.Message to Color(0xFF2C8CF4)
         FavoriteTap.DETAILS -> Icons.Outlined.AccountCircle to Color(0xFF8C8C8C)
@@ -333,21 +345,23 @@ private fun GridCell(c: Contact, tapAction: FavoriteTap, highlighted: Boolean = 
         Modifier
             .fillMaxSize()
             .clip(OneUi.CardShape)
-            .background(if (highlighted) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.10f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
             Avatar(c.name, c.id.toString(), 58.dp, c.photoThumbUri)
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(badgeColor),
-                contentAlignment = Alignment.Center,
-            ) { Icon(badgeIcon, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+            // kinyitott állapotban nincs jelvény: a keretes mező jelzi, hogy nyitva van
+            if (!highlighted) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(badgeColor),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(badgeIcon, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(
