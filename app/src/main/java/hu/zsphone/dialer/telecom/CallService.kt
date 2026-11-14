@@ -45,12 +45,8 @@ class CallService : InCallService() {
         // Nem fogadott hívás: saját értesítés (nem várunk a rendszer üzenetére, ami nem minden telefonon jön meg)
         if (call.details.disconnectCause?.code == DisconnectCause.MISSED) {
             val number = call.details.handle?.schemeSpecificPart.orEmpty()
-            val app = applicationContext
-            // a hívásnapló bejegyzést a rendszer kicsit később írja meg → rövid várakozás a számláló előtt
-            Handler(Looper.getMainLooper()).postDelayed({
-                val count = runCatching { CallLogRepository.newMissedCount(app) }.getOrDefault(0).coerceAtLeast(1)
-                MissedCalls.show(app, count, number)
-            }, 1500)
+            // Azonnal, várakozás nélkül: egyes rendszerek (pl. Honor MagicOS) a háttérben gyorsan leállítják az appot
+            MissedCalls.show(this, MissedCalls.increment(this), number)
         }
         super.onCallRemoved(call)
         CallManager.onCallRemoved(call)

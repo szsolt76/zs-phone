@@ -38,7 +38,9 @@ object MissedCalls {
 
     private fun ensureChannel(ctx: Context) {
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Nem fogadott hívások", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(CHANNEL, "Nem fogadott hívások", NotificationManager.IMPORTANCE_HIGH).apply {
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
         )
     }
 
@@ -73,6 +75,9 @@ object MissedCalls {
             .setContentIntent(open)
             .setDeleteIntent(broadcast(ctx, ACTION_DISMISS, num, 3))
             .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
             .setNumber(count)
         if (num.isNotBlank()) {
             // Broadcast-művelet: zárolt képernyőn is lefut, feloldás nélkül
@@ -82,7 +87,20 @@ object MissedCalls {
         NotificationManagerCompat.from(ctx).notify(NOTIF_ID, b.build())
     }
 
-    fun cancel(ctx: Context) = NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("missed", Context.MODE_PRIVATE)
+
+    /** Saját számláló a meg nem nézett nem fogadott hívásokhoz (nem kell a hívásnaplóra várni). */
+    fun increment(ctx: Context): Int {
+        val p = prefs(ctx)
+        val n = p.getInt("count", 0) + 1
+        p.edit().putInt("count", n).apply()
+        return n
+    }
+
+    fun cancel(ctx: Context) {
+        prefs(ctx).edit().putInt("count", 0).apply()
+        NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
+    }
 }
 
 class MissedCallReceiver : BroadcastReceiver() {
