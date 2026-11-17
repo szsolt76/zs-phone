@@ -1,3 +1,7 @@
+# Zs Phone 1.3.1
+
+- **One UI-stílusú csúszka** a homályosság beállításához (vékony sáv kiemelőszínnel, fehér fogantyú, „Áttetsző – Homályos” jelölés)
+
 # Zs Phone 1.3.0
 
 - **Hívás fogadásának módja** (Beállítások → Hívások → Hívás fogadása):
