@@ -85,7 +85,7 @@ private val Green = Color(0xFF21B45B)
 private val Gray = Color(0xFF8E8E93)
 
 private val THEME_LABELS = listOf("Rendszer", "Világos", "Sötét")
-private val NAV_LABELS = listOf("Szöveg", "Ikonok", "Ikon és szöveg", "Lebegő sáv")
+private val NAV_LABELS = listOf("Szöveg", "Ikonok", "Ikon és szöveg", "Lebegő sáv", "Üveg sáv")
 private val ANIM_LABELS = listOf("Nincs", "Csúsztatás", "Áttűnés")
 private val START_LABELS = listOf("Billentyűzet", "Előzmények", "Névjegyek", "Utoljára használt")
 private val FAV_VIEW_LABELS = listOf("Lista", "Ikonok")
@@ -211,6 +211,16 @@ fun SettingsScreen(
                                 }
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                    }
+                    section("Üveg-hatás (Liquid Glass)")
+                    item {
+                        Group {
+                            SwitchRow("Üveg gombok", "Kerek, áttetsző tárcsázó billentyűk fényes peremmel",
+                                settings.glassButtons) { v -> onChange { it.copy(glassButtons = v) } }
+                            Divider()
+                            SwitchRow("Üveg hívásképernyő", "Elmosott háttér és üveg vezérlőgombok hívás közben",
+                                settings.inCallGlass) { v -> onChange { it.copy(inCallGlass = v) } }
                         }
                     }
                     section("Teljesítmény")

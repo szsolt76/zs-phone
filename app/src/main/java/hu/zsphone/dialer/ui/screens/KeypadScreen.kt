@@ -53,6 +53,8 @@ import hu.zsphone.dialer.data.normalizeNumber
 import hu.zsphone.dialer.telecom.CallActions
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.LocalNavOverlay
+import hu.zsphone.dialer.ui.glass
+import hu.zsphone.dialer.ui.glassRim
 import hu.zsphone.dialer.ui.theme.OneUi
 
 private val KEYS = listOf(
@@ -76,6 +78,7 @@ fun KeypadScreen(
     lastDialed: String?,
     keypadTone: KeypadTone = KeypadTone.SYSTEM,
     keypadHaptic: Boolean = true,
+    glass: Boolean = false,
 ) {
     val context = LocalContext.current
     val contactNav = LocalContactNav.current
@@ -170,6 +173,7 @@ fun KeypadScreen(
             },
             modifier = Modifier.padding(horizontal = 28.dp),
             haptics = keypadHaptic,
+            glass = glass,
         )
 
         // ---- hívás gomb + törlés ----
@@ -186,6 +190,7 @@ fun KeypadScreen(
                     .size(72.dp)
                     .clip(CircleShape)
                     .background(OneUi.CallGreen)
+                    .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                     .clickable {
                         if (number.isEmpty()) {
                             // Samsung-szerűen: üres mezőnél az utolsó tárcsázott szám kerül be
@@ -237,6 +242,7 @@ fun DialPad(
     digitColor: Color = MaterialTheme.colorScheme.onBackground,
     letterColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     haptics: Boolean = true,
+    glass: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     Column(modifier) {
@@ -244,11 +250,14 @@ fun DialPad(
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { (digit, letters) ->
                     val ch = digit[0]
+                    // Üveg módban kerek üveggombok (Liquid Glass), egyébként lapos One UI billentyűk
+                    Box(Modifier.weight(1f).height(if (glass) 82.dp else 72.dp), contentAlignment = Alignment.Center) {
                     Column(
                         Modifier
-                            .weight(1f)
-                            .height(72.dp)
-                            .clip(OneUi.CardShape)
+                            .then(
+                                if (glass) Modifier.size(74.dp).glass(CircleShape, blur = false)
+                                else Modifier.fillMaxSize().clip(OneUi.CardShape)
+                            )
                             .combinedClickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(bounded = true),
@@ -276,6 +285,7 @@ fun DialPad(
                             letterSpacing = 1.sp,
                             color = letterColor,
                         )
+                    }
                     }
                 }
             }

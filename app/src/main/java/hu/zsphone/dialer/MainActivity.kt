@@ -100,6 +100,10 @@ import hu.zsphone.dialer.telecom.MissedCalls
 import hu.zsphone.dialer.ui.AvatarDefault
 import hu.zsphone.dialer.ui.LocalAvatarDefault
 import hu.zsphone.dialer.ui.LocalNavOverlay
+import hu.zsphone.dialer.ui.LocalHazeState
+import hu.zsphone.dialer.ui.glass
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import hu.zsphone.dialer.data.ContactEditor
 import hu.zsphone.dialer.ui.screens.ContactDetailRoute
 import hu.zsphone.dialer.ui.screens.ContactEditRoute
@@ -323,17 +327,21 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
             "Engedélyezés",
         ) { CallNotifications.openFullScreenSettings(context) }
 
-        val floating = settings.navStyle == NavStyle.FLOATING
+        val floating = settings.navStyle == NavStyle.FLOATING || settings.navStyle == NavStyle.GLASS
+        val hazeState = remember { HazeState() }
         Box(Modifier.weight(1f)) {
-        CompositionLocalProvider(LocalNavOverlay provides if (floating) 76.dp else 0.dp) {
+        CompositionLocalProvider(
+            LocalNavOverlay provides if (floating) (if (settings.navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp,
+            LocalHazeState provides hazeState,
+        ) {
         AnimatedContent(
             targetState = tab,
             transitionSpec = { tabTransition(settings.tabAnimation, initialState, targetState) },
             label = "tabs",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().hazeSource(hazeState),
         ) { t ->
             when (t) {
-                0 -> KeypadScreen(contacts, dialNumber, lastDialed, settings.keypadTone, settings.keypadHaptic)
+                0 -> KeypadScreen(contacts, dialNumber, lastDialed, settings.keypadTone, settings.keypadHaptic, settings.glassButtons)
                 1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions, contacts = contacts)
                 else -> ContactsScreen(
                     contacts,
@@ -497,6 +505,9 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
 /** One UI-stílusú alsó fülsáv: szöveg, ikon vagy ikon + szöveg. */
 @Composable
 internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, onSelect: (Int) -> Unit) {
+    if (style == NavStyle.GLASS) {
+        GlassTabs(selected, onSelect); return
+    }
     if (style == NavStyle.FLOATING) {
         FloatingTabs(selected, onSelect); return
     }
@@ -581,6 +592,44 @@ private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
                         tint = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Üveg (Liquid Glass) lebegő navigáció: elmosott háttér, ikon + felirat, kiválasztott elem üvegbuborékban. */
+@Composable
+private fun GlassTabs(selected: Int, onSelect: (Int) -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .glass(CircleShape)
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TABS.forEachIndexed { i, res ->
+                val active = i == selected
+                val label = stringResource(res)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .height(58.dp)
+                        .then(if (active) Modifier.glass(CircleShape, blur = false, strength = 1.4f) else Modifier.clip(CircleShape))
+                        .clickable { onSelect(i) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+                    Icon(if (active) TAB_ICONS[i].second else TAB_ICONS[i].first, label, tint = color, modifier = Modifier.size(24.dp))
+                    Text(label, fontSize = 11.sp, color = color, maxLines = 1)
                 }
             }
         }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT, FLOATING }
+enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT, FLOATING, GLASS }
 enum class TabAnimation { NONE, SLIDE, FADE }
 enum class FavoritesView { LIST, GRID }
 enum class FavoriteTap { EXPAND, CALL, MESSAGE, DETAILS }
@@ -55,6 +55,10 @@ data class AppSettings(
     val keypadHaptic: Boolean = true,
     /** Hívás végén az app a háttérbe kerül (nem zárul be). */
     val hideAfterCall: Boolean = false,
+    /** Üveg (Liquid Glass) gombok a tárcsázón. */
+    val glassButtons: Boolean = false,
+    /** Üveg (Liquid Glass) hívásképernyő. */
+    val inCallGlass: Boolean = false,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -88,6 +92,8 @@ object SettingsStore {
             keypadTone = p.enum("keypad_tone", KeypadTone.SYSTEM),
             keypadHaptic = p.getBoolean("keypad_haptic", true),
             hideAfterCall = p.getBoolean("hide_after_call", false),
+            glassButtons = p.getBoolean("glass_buttons", false),
+            inCallGlass = p.getBoolean("incall_glass", false),
         )
     }
 
@@ -115,6 +121,8 @@ object SettingsStore {
             ?.putString("keypad_tone", s.keypadTone.name)
             ?.putBoolean("keypad_haptic", s.keypadHaptic)
             ?.putBoolean("hide_after_call", s.hideAfterCall)
+            ?.putBoolean("glass_buttons", s.glassButtons)
+            ?.putBoolean("incall_glass", s.inCallGlass)
             ?.apply()
     }
 

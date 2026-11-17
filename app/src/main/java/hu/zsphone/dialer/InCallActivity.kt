@@ -80,6 +80,7 @@ class InCallActivity : ComponentActivity() {
                             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
                         photoStyle = settings.inCallPhoto,
+                        glass = settings.inCallGlass,
                     )
                 }
             }

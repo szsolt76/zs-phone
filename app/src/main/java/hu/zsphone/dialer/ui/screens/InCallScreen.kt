@@ -33,6 +33,13 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.material3.MaterialTheme
+import hu.zsphone.dialer.ui.glass
+import hu.zsphone.dialer.ui.glassRim
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -84,6 +91,32 @@ fun InCallScreen(
     onDtmf: (Char) -> Unit,
     onAddCall: () -> Unit,
     photoStyle: InCallPhoto = InCallPhoto.SMALL,
+    glass: Boolean = false,
+) {
+    CompositionLocalProvider(LocalInCallGlass provides glass) {
+        InCallContent(ui, ended, audio, onAnswer, onReject, onHangup, onMute, onSpeaker, onBluetooth, onHold, onDtmf, onAddCall, photoStyle, glass)
+    }
+}
+
+/** Üveg (Liquid Glass) mód a hívásképernyő gombjaihoz. */
+private val LocalInCallGlass = staticCompositionLocalOf { false }
+
+@Composable
+private fun InCallContent(
+    ui: CallUi,
+    ended: Boolean,
+    audio: CallAudioState?,
+    onAnswer: () -> Unit,
+    onReject: () -> Unit,
+    onHangup: () -> Unit,
+    onMute: (Boolean) -> Unit,
+    onSpeaker: (Boolean) -> Unit,
+    onBluetooth: () -> Unit,
+    onHold: () -> Unit,
+    onDtmf: (Char) -> Unit,
+    onAddCall: () -> Unit,
+    photoStyle: InCallPhoto,
+    glass: Boolean,
 ) {
     val fullPhoto = photoStyle == InCallPhoto.FULLSCREEN && ui.photoUri != null
     val halfPhoto = photoStyle == InCallPhoto.HALF && ui.photoUri != null
@@ -106,11 +139,25 @@ fun InCallScreen(
         else -> ""
     }
 
+    val accent = MaterialTheme.colorScheme.primary
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620))))
+            .background(
+                if (glass) Brush.linearGradient(
+                    listOf(lerp(accent, Color.Black, 0.25f), lerp(accent, Color(0xFF2A1450), 0.55f), Color(0xFF0B1220)),
+                    start = Offset.Zero, end = Offset.Infinite,
+                ) else Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620)))
+            )
     ) {
+        // Üveg mód: a névjegykép erősen elmosva tölti ki a hátteret (a gombok mögött „üveg” hatás)
+        if (glass && ui.photoUri != null && !fullPhoto) {
+            AsyncImage(
+                model = ui.photoUri, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(48.dp),
+            )
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+        }
         if (fullPhoto) {
             // Teljes képernyős névjegykép, sötétítő átmenettel az olvashatóságért
             AsyncImage(
@@ -261,6 +308,7 @@ fun InCallScreen(
                         .size(72.dp)
                         .clip(CircleShape)
                         .background(OneUi.EndRed)
+                        .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                         .clickable(onClick = onHangup),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.CallEnd, "Bontás", tint = Color.White, modifier = Modifier.size(34.dp)) }
@@ -281,6 +329,7 @@ private fun ControlButton(
     onClick: () -> Unit,
 ) {
     val alpha = if (enabled) 1f else 0.35f
+    val glass = LocalInCallGlass.current
     Column(
         Modifier
             .size(width = 96.dp, height = 96.dp)
@@ -291,9 +340,14 @@ private fun ControlButton(
     ) {
         Box(
             Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(if (active) Color.White else Color.White.copy(alpha = 0.12f * alpha)),
+                .size(if (glass) 62.dp else 56.dp)
+                .then(
+                    when {
+                        active -> Modifier.clip(CircleShape).background(Color.White)
+                        glass -> Modifier.glass(CircleShape, blur = false, strength = alpha * 1.3f)
+                        else -> Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f * alpha))
+                    }
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -329,6 +383,7 @@ private fun SwipeCircle(color: Color, icon: ImageVector, label: String, onTrigge
                 .size(72.dp)
                 .clip(CircleShape)
                 .background(color)
+                .then(if (LocalInCallGlass.current) Modifier.glassRim(CircleShape) else Modifier)
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragEnd = {

@@ -1,4 +1,11 @@
-# Zs Phone 1.1.1
+# Zs Phone 1.2.0 – Üveg (Liquid Glass) stílus
+
+Új, bekapcsolható üveg-hatás a meglévő stílusok mellé (Beállítások → Megjelenés):
+- **Üveg sáv** (Alsó navigáció): lebegő, valódi háttér-elmosással (Android 12+), ikon + felirat, a kiválasztott elem üvegbuborékban
+- **Üveg gombok**: kerek, áttetsző tárcsázó billentyűk fényes peremmel
+- **Üveg hívásképernyő**: elmosott névjegykép vagy színséma szerinti színátmenetes háttér, üveg vezérlőgombok
+
+## 1.1.1
 
 - **Kedvencek: összefüggő mező** – a kinyitott kedvenc és a lenyíló panel egyetlen közös mezőt alkot,
   vékony, kicsit világosabb kerettel; nincs felfelé mutató nyíl/csúcs, és a kinyitott kedvenc jelvénye is eltűnik

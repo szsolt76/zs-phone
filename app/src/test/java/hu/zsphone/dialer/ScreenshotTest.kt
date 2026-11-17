@@ -130,6 +130,52 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun keypad_glass_dark() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true, accent = hu.zsphone.dialer.data.AccentColor.GREEN) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    KeypadScreen(contacts, "", null, glass = true)
+                }
+                BottomTabs(0, NavStyle.GLASS) {}
+            }
+        }
+    }
+
+    @Test fun keypad_glass_light() = paparazzi.snapshot {
+        ZsPhoneTheme {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+                    KeypadScreen(contacts, "0630", null, glass = true)
+                }
+                BottomTabs(0, NavStyle.GLASS) {}
+            }
+        }
+    }
+
+    @Test fun incall_glass() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_ACTIVE, "+36 20 555 1234", "Bence", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                glass = true,
+            )
+        }
+    }
+
+    @Test fun incall_glass_ringing() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true, accent = hu.zsphone.dialer.data.AccentColor.PURPLE) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_RINGING, "+36 30 123 4567", "Anya", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                glass = true,
+            )
+        }
+    }
+
     @Test fun keypad_dark_icons() = paparazzi.snapshot {
         Frame(0, dark = true, nav = NavStyle.FLOATING) { KeypadScreen(contacts, "", null) }
     }
