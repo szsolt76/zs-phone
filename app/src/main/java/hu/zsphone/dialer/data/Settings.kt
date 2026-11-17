@@ -30,6 +30,14 @@ enum class AvatarStyle { INITIAL, ICON, CUSTOM }
 /** Billentyűhang a tárcsázón. SYSTEM = a telefon „Tárcsázási hangok” beállítása + csengőmód szerint. */
 enum class KeypadTone { SYSTEM, ON, OFF }
 
+/** Bejövő hívás fogadásának módja. */
+enum class AnswerStyle(val label: String) {
+    SWIPE("Elhúzás bármerre (Samsung-stílus)"),
+    TAP("Koppintás a gombra"),
+    FLICK_UP("Pöccintés felfelé (Huawei-stílus)"),
+    DRAG_TO_TARGET("Kör ráhúzása a gombra (Asus-stílus)"),
+}
+
 enum class InCallPhoto { ICON, SMALL, LARGE, FULLSCREEN, HALF }
 
 data class AppSettings(
@@ -59,6 +67,9 @@ data class AppSettings(
     val glassButtons: Boolean = false,
     /** Üveg (Liquid Glass) hívásképernyő. */
     val inCallGlass: Boolean = false,
+    /** Üveg-elmosás erőssége 0–100. */
+    val glassBlur: Int = 60,
+    val answerStyle: AnswerStyle = AnswerStyle.SWIPE,
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -94,6 +105,8 @@ object SettingsStore {
             hideAfterCall = p.getBoolean("hide_after_call", false),
             glassButtons = p.getBoolean("glass_buttons", false),
             inCallGlass = p.getBoolean("incall_glass", false),
+            glassBlur = p.getInt("glass_blur", 60),
+            answerStyle = p.enum("answer_style", AnswerStyle.SWIPE),
         )
     }
 
@@ -123,6 +136,8 @@ object SettingsStore {
             ?.putBoolean("hide_after_call", s.hideAfterCall)
             ?.putBoolean("glass_buttons", s.glassButtons)
             ?.putBoolean("incall_glass", s.inCallGlass)
+            ?.putInt("glass_blur", s.glassBlur)
+            ?.putString("answer_style", s.answerStyle.name)
             ?.apply()
     }
 

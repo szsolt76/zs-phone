@@ -81,6 +81,7 @@ class InCallActivity : ComponentActivity() {
                         },
                         photoStyle = settings.inCallPhoto,
                         glass = settings.inCallGlass,
+                        answerStyle = settings.answerStyle,
                     )
                 }
             }
@@ -113,6 +114,7 @@ private fun InCallTheme(content: @androidx.compose.runtime.Composable () -> Unit
         androidx.compose.runtime.CompositionLocalProvider(
             hu.zsphone.dialer.ui.LocalAvatarDefault provides
                 hu.zsphone.dialer.ui.AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
+            hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
             content = content,
         )
     }

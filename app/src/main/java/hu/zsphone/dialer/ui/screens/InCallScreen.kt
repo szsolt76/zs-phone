@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hu.zsphone.dialer.data.AnswerStyle
 import hu.zsphone.dialer.data.InCallPhoto
 import hu.zsphone.dialer.telecom.CallUi
 import hu.zsphone.dialer.ui.Avatar
@@ -92,9 +93,10 @@ fun InCallScreen(
     onAddCall: () -> Unit,
     photoStyle: InCallPhoto = InCallPhoto.SMALL,
     glass: Boolean = false,
+    answerStyle: AnswerStyle = AnswerStyle.SWIPE,
 ) {
     CompositionLocalProvider(LocalInCallGlass provides glass) {
-        InCallContent(ui, ended, audio, onAnswer, onReject, onHangup, onMute, onSpeaker, onBluetooth, onHold, onDtmf, onAddCall, photoStyle, glass)
+        InCallContent(ui, ended, audio, onAnswer, onReject, onHangup, onMute, onSpeaker, onBluetooth, onHold, onDtmf, onAddCall, photoStyle, glass, answerStyle)
     }
 }
 
@@ -117,6 +119,7 @@ private fun InCallContent(
     onAddCall: () -> Unit,
     photoStyle: InCallPhoto,
     glass: Boolean,
+    answerStyle: AnswerStyle,
 ) {
     val fullPhoto = photoStyle == InCallPhoto.FULLSCREEN && ui.photoUri != null
     val halfPhoto = photoStyle == InCallPhoto.HALF && ui.photoUri != null
@@ -268,15 +271,16 @@ private fun InCallContent(
                 }
 
                 if (ui.state == Call.STATE_RINGING) {
-                    Text("Húzd el a fogadáshoz vagy elutasításhoz", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 48.dp, vertical = 32.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        SwipeCircle(OneUi.CallGreen, Icons.Filled.Call, "Fogadás", onAnswer)
-                        SwipeCircle(OneUi.EndRed, Icons.Filled.CallEnd, "Elutasítás", onReject)
+                    AnswerControls(answerStyle, glass, onAnswer, onReject) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 48.dp, vertical = 32.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            SwipeCircle(OneUi.CallGreen, Icons.Filled.Call, "Fogadás", onAnswer)
+                            SwipeCircle(OneUi.EndRed, Icons.Filled.CallEnd, "Elutasítás", onReject)
+                        }
                     }
                 } else if (!ended) {
                     val route = audio?.route ?: CallAudioState.ROUTE_EARPIECE

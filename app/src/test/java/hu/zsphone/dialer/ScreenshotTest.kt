@@ -176,6 +176,42 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun answer_tap() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_RINGING, "+36 30 123 4567", "Anya", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                answerStyle = hu.zsphone.dialer.data.AnswerStyle.TAP,
+            )
+        }
+    }
+
+    @Test fun answer_flick_up() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_RINGING, "+36 30 123 4567", "Anya", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                answerStyle = hu.zsphone.dialer.data.AnswerStyle.FLICK_UP,
+            )
+        }
+    }
+
+    @Test fun answer_drag_to_target() = paparazzi.snapshot {
+        ZsPhoneTheme(dark = true) {
+            InCallScreen(
+                ui = CallUi(Call.STATE_RINGING, "+36 30 123 4567", "Anya", 0, true, 1),
+                ended = false, audio = null,
+                onAnswer = {}, onReject = {}, onHangup = {}, onMute = {}, onSpeaker = {},
+                onBluetooth = {}, onHold = {}, onDtmf = {}, onAddCall = {},
+                answerStyle = hu.zsphone.dialer.data.AnswerStyle.DRAG_TO_TARGET,
+            )
+        }
+    }
+
     @Test fun keypad_dark_icons() = paparazzi.snapshot {
         Frame(0, dark = true, nav = NavStyle.FLOATING) { KeypadScreen(contacts, "", null) }
     }
@@ -189,7 +225,7 @@ class ScreenshotTest {
 
     @Test fun settings_appearance() = paparazzi.snapshot {
         ZsPhoneTheme {
-            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "0.6.0",
+            SettingsScreen(AppSettings(), isDefaultDialer = true, versionName = "1.3.0",
                 onChange = {}, onRequestDefault = {}, onBack = {}, initialPage = "APPEARANCE")
         }
     }

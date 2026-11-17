@@ -1,3 +1,12 @@
+# Zs Phone 1.3.0
+
+- **Hívás fogadásának módja** (Beállítások → Hívások → Hívás fogadása):
+  - **Elhúzás bármerre** (Samsung-stílus) – az eddigi
+  - **Koppintás a gombra** – egyszerű Fogadás / Elutasítás gombok
+  - **Pöccintés felfelé** (Huawei-stílus) – a zöld vagy piros gombot felfelé kell pöccinteni, mozgó nyilak jelzik
+  - **Kör ráhúzása a gombra** (Asus-stílus) – a középső kört a zöld (fogadás) vagy piros (elutasítás) célra kell húzni
+- **Homályosság mértéke** csúszkával, élő előnézettel (Beállítások → Megjelenés → Üveg-hatás)
+
 # Zs Phone 1.2.1
 
 - **Javítva: az Üveg sáv most valóban homályos** – a mögötte lévő lista elmosódik (eddig csak áttetsző volt),

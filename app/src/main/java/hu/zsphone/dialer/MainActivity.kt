@@ -160,7 +160,8 @@ class MainActivity : ComponentActivity() {
             }
             ZsPhoneTheme(dark = dark, accent = settings.accent) {
                 CompositionLocalProvider(
-                    LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath)
+                    LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
+                    hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
                 ) {
                     PhoneApp(dialNumber, refreshTick, openRecentsTick)
                 }
