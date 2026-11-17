@@ -360,7 +360,10 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
             // Lebegő sáv: a tartalom fölött, áttetsző háttérrel
             if (floating) {
                 Box(Modifier.align(Alignment.BottomCenter)) {
-                    BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                    // a sáv is megkapja a HazeState-et → a mögötte lévő tartalom valóban elmosódik
+                    CompositionLocalProvider(LocalHazeState provides hazeState) {
+                        BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                    }
                 }
             }
         }

@@ -1,3 +1,8 @@
+# Zs Phone 1.2.1
+
+- **Javítva: az Üveg sáv most valóban homályos** – a mögötte lévő lista elmosódik (eddig csak áttetsző volt),
+  erősebb, matt üveghatással, hogy a sáv alatti szöveg ne zavarjon
+
 # Zs Phone 1.2.0 – Üveg (Liquid Glass) stílus
 
 Új, bekapcsolható üveg-hatás a meglévő stílusok mellé (Beállítások → Megjelenés):
