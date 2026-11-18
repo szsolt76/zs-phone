@@ -13,8 +13,8 @@ android {
         applicationId = "hu.zsphone.dialer"
         minSdk = 29          // RoleManager.ROLE_DIALER miatt
         targetSdk = 35
-        versionCode = 30
-        versionName = "1.3.1"
+        versionCode = 31
+        versionName = "1.4.0"
     }
 
     // Állandó aláíró kulcs: így minden build (debug és release) frissíthető egymásra.

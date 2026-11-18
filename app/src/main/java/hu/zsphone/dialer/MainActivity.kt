@@ -127,11 +127,13 @@ class MainActivity : ComponentActivity() {
     private var dialNumber by mutableStateOf("")
     private var refreshTick by mutableIntStateOf(0)
     private var openRecentsTick by mutableIntStateOf(0)
+    private var openContactRequest by mutableStateOf(0L to 0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         SettingsStore.init(this)
+        hu.zsphone.dialer.data.QuickShortcuts.init(this, MainActivity::class.java)
         handleIntent(intent)
         // Hívás vége → ha be van kapcsolva, az app a háttérbe kerül (nem zárul be)
         lifecycleScope.launch {
@@ -163,7 +165,7 @@ class MainActivity : ComponentActivity() {
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
                     hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
                 ) {
-                    PhoneApp(dialNumber, refreshTick, openRecentsTick)
+                    PhoneApp(dialNumber, refreshTick, openRecentsTick, openContactRequest)
                 }
             }
         }
@@ -183,6 +185,20 @@ class MainActivity : ComponentActivity() {
         val data = i?.data
         if (data?.scheme == "tel") dialNumber = data.schemeSpecificPart.orEmpty()
         if (i?.getBooleanExtra(MissedCalls.EXTRA_OPEN_RECENTS, false) == true) openRecentsTick++
+        // Ikon hosszú nyomására megjelenő névjegy-gyorsfunkció
+        if (i?.action == hu.zsphone.dialer.data.QuickShortcuts.ACTION) {
+            val qs = hu.zsphone.dialer.data.QuickShortcuts
+            val number = i.getStringExtra(qs.EXTRA_NUMBER).orEmpty()
+            when (i.getStringExtra(qs.EXTRA_ACTION)) {
+                "CALL" -> CallActions.placeCall(this, number)
+                "MESSAGE" -> CallActions.sendSms(this, number)
+                "CONTACT" -> {
+                    val id = i.getLongExtra(qs.EXTRA_CONTACT_ID, 0L)
+                    if (id > 0) openContactRequest = id to (openContactRequest.second + 1)
+                }
+            }
+            i.setAction(null) // újralétrehozáskor ne fusson le még egyszer
+        }
     }
 }
 
@@ -194,7 +210,7 @@ private val TAB_ICONS = listOf(
 )
 
 @Composable
-private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int = 0) {
+private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int = 0, openContactRequest: Pair<Long, Int> = 0L to 0) {
     val context = LocalContext.current
     val settings by SettingsStore.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable {
@@ -273,6 +289,14 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
         )
     }
     BackHandler(enabled = routes.isNotEmpty()) { routes.removeAt(routes.lastIndex) }
+    LaunchedEffect(openContactRequest) {
+        if (openContactRequest.first > 0) {
+            showSettings = false
+            tab = 2
+            routes.clear()
+            routes += ContactRoute.Detail(openContactRequest.first)
+        }
+    }
 
     val emailApps = remember { hu.zsphone.dialer.data.EmailApps.list(context) }
 

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Telefon</string>
+    <string name="app_name">FlowPhone</string>
     <string name="tab_keypad">Billentyűzet</string>
     <string name="tab_recents">Előzmények</string>
     <string name="tab_contacts">Névjegyek</string>

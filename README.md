@@ -1,4 +1,4 @@
-# Zs Phone – saját tárcsázó Androidra
+# FlowPhone – saját tárcsázó Androidra
 
 Saját telefonalkalmazás a Google Telefon helyett. Kinézetében és működésében a **Samsung One UI tárcsázót** követi.
 Kotlin + Jetpack Compose, minimum Android 10 (API 29).
@@ -27,7 +27,7 @@ Kotlin + Jetpack Compose, minimum Android 10 (API 29).
 
 ## Telepítés
 
-1. GitHub → **Actions** → legutóbbi „Build APK” futás → **zs-phone-debug** artifact letöltése.
+1. GitHub → **Actions** → legutóbbi „Build APK” futás → **flowphone-debug** artifact letöltése.
    Kiadott verziók APK-ja: **Releases**. Új release: emeld a `versionName`-et, frissítsd a `RELEASE_NOTES.md`-t, és a commit üzenetébe írd: `[release]`.
 2. Telepítsd a telefonra (ismeretlen forrás engedélyezése szükséges).
 3. Első indításkor fogadd el, hogy ez legyen az **alapértelmezett telefonalkalmazás**, majd add meg az engedélyeket.
@@ -46,7 +46,7 @@ Android Studio-ban egyszerűen nyisd meg a mappát.
 ## Felépítés
 
 ```
-app/src/main/java/hu/zsphone/dialer/
+app/src/main/java/hu/zsphone/dialer/  (csomagnév változatlan)
 ├── MainActivity.kt            # fülek: Billentyűzet / Előzmények / Névjegyek, alapértelmezett tárcsázó kérése
 ├── InCallActivity.kt          # hívás közbeni képernyő, közelségérzékelő
 ├── telecom/

@@ -1,3 +1,9 @@
+# FlowPhone 1.4.0
+
+- **Új név: FlowPhone** (korábban Zs Phone). A csomagnév és az aláírókulcs nem változott, így a meglévő telepítésre frissíthető.
+- **Gyorsfunkciók az ikonon**: az app ikonját hosszan nyomva névjegyek jelennek meg (legfeljebb 4). Beállítások → Gyorsfunkciók az ikonon: névjegy hozzáadása, művelet (Hívás / Üzenet / Névjegy megnyitása), sorrend, törlés.
+- **Kedvencek-panel**: szélső oszlopban lévő kedvencnél a keret oldalvonala végig egyenes, függőleges.
+
 # Zs Phone 1.3.1
 
 - **One UI-stílusú csúszka** a homályosság beállításához (vékony sáv kiemelőszínnel, fehér fogantyú, „Áttetsző – Homályos” jelölés)

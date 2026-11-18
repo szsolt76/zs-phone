@@ -229,12 +229,31 @@ fun FavoritesSection(
                     val cellRight = (last.col + 1) * cellWidthPx - inset
                     val panelTop = (panelRow + 1) * cellHeightPx
                     val panelBottom = panelTop + panelPx - inset
-                    // a kiválasztott cella lenyúlik a panelbe, így az egyesítés hézagmentes
+                    // A cellának csak a felső sarkai kerekek, az alja egyenesen fut bele a panelbe.
+                    // Ha a cella a szélső oszlopban van, a panel azon az oldalon szögletes felső sarkot kap,
+                    // így a mező oldalvonala végig egyenes, függőleges (nem követi az ikon körüli formát).
+                    val atLeft = last.col == 0
+                    val atRight = last.col == columns - 1
+                    val zero = CornerRadius.Zero
+                    val round = CornerRadius(r)
                     val cell = Path().apply {
-                        addRoundRect(RoundRect(cellLeft, cellTop, cellRight, panelTop + r, CornerRadius(r)))
+                        addRoundRect(
+                            RoundRect(
+                                left = cellLeft, top = cellTop, right = cellRight, bottom = panelTop + 1f,
+                                topLeftCornerRadius = round, topRightCornerRadius = round,
+                                bottomRightCornerRadius = zero, bottomLeftCornerRadius = zero,
+                            )
+                        )
                     }
                     val panel = Path().apply {
-                        addRoundRect(RoundRect(inset, panelTop, size.width - inset, panelBottom, CornerRadius(r)))
+                        addRoundRect(
+                            RoundRect(
+                                left = inset, top = panelTop, right = size.width - inset, bottom = panelBottom,
+                                topLeftCornerRadius = if (atLeft) zero else round,
+                                topRightCornerRadius = if (atRight) zero else round,
+                                bottomRightCornerRadius = round, bottomLeftCornerRadius = round,
+                            )
+                        )
                     }
                     val field = Path.combine(PathOperation.Union, cell, panel)
                     drawPath(field, tint.copy(alpha = tint.alpha * fieldAlpha))

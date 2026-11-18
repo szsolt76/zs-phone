@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ZsPhone"
+rootProject.name = "FlowPhone"
 include(":app")

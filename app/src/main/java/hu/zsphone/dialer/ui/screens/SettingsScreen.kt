@@ -35,6 +35,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.runtime.collectAsState
+import hu.zsphone.dialer.data.QuickShortcuts
+import hu.zsphone.dialer.data.ShortcutAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +87,7 @@ private enum class Page(val title: String) {
     APPEARANCE("Megjelenés"),
     CONTACTS("Névjegyek és kedvencek"),
     CALLS("Hívások"),
+    SHORTCUTS("Gyorsfunkciók az ikonon"),
     ABOUT("Névjegy"),
 }
 
@@ -118,6 +123,7 @@ fun SettingsScreen(
 ) {
     var pageName by rememberSaveable { mutableStateOf(initialPage) }
     val page = Page.valueOf(pageName)
+    val shortcuts by QuickShortcuts.state.collectAsState()
     BackHandler(enabled = page != Page.MAIN) { pageName = Page.MAIN.name }
 
     AnimatedContent(
@@ -171,11 +177,16 @@ fun SettingsScreen(
                                 (if (settings.keypadTone == KeypadTone.OFF) "Néma billentyűk · " else "") + "Névjegykép: ${PHOTO_LABELS[settings.inCallPhoto.ordinal].lowercase()}") {
                                 pageName = Page.CALLS.name
                             }
+                            Divider()
+                            NavRow(Icons.Filled.TouchApp, Color(0xFF3E91FF), "Gyorsfunkciók az ikonon",
+                                if (shortcuts.isEmpty()) "Nincs beállítva" else shortcuts.joinToString(", ") { it.name }) {
+                                pageName = Page.SHORTCUTS.name
+                            }
                         }
                     }
                     item {
                         Group {
-                            NavRow(Icons.Filled.Info, Gray, "Névjegy", "Zs Phone $versionName") { pageName = Page.ABOUT.name }
+                            NavRow(Icons.Filled.Info, Gray, "Névjegy", "FlowPhone $versionName") { pageName = Page.ABOUT.name }
                         }
                     }
                 }
@@ -323,6 +334,12 @@ fun SettingsScreen(
                     }
                 }
 
+                Page.SHORTCUTS -> {
+                    item {
+                        QuickShortcutsSettings(listOf(ShortcutAction.CALL, ShortcutAction.MESSAGE, ShortcutAction.CONTACT))
+                    }
+                }
+
                 Page.ABOUT -> {
                     item { AppHeader(versionName, isDefaultDialer) {} }
                     item {
@@ -437,7 +454,7 @@ private fun AppHeader(versionName: String, isDefault: Boolean, onClick: () -> Un
         ) { Icon(Icons.Filled.Call, null, tint = Color.White, modifier = Modifier.size(30.dp)) }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text("Zs Phone", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
+            Text("FlowPhone", fontSize = 20.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
             Text("Verzió $versionName", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Text(
