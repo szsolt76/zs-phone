@@ -1,3 +1,7 @@
+# FlowPhone 1.4.1
+
+- **One UI-stílusú ⋮ menü**: lekerekített kártya az app színeivel; üveg stílusnál áttetsző háttér fényes peremmel.
+
 # FlowPhone 1.4.0
 
 - **Új név: FlowPhone** (korábban Zs Phone). A csomagnév és az aláírókulcs nem változott, így a meglévő telepítésre frissíthető.

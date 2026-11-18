@@ -331,11 +331,15 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Outlined.MoreVert, "Továbbiak", tint = MaterialTheme.colorScheme.onBackground)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Beállítások") }, onClick = {
+                hu.zsphone.dialer.ui.FlowMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    glass = settings.navStyle == NavStyle.GLASS || settings.glassButtons,
+                ) {
+                    hu.zsphone.dialer.ui.FlowMenuItem("Beállítások") {
                         menuOpen = false
                         showSettings = true
-                    })
+                    }
                 }
             }
         }
