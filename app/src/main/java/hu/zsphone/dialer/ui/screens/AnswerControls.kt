@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.raised
+import hu.zsphone.dialer.ui.convexIfDepth
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -84,8 +86,10 @@ private fun RoundButton(color: Color, icon: ImageVector, label: String, glass: B
     Box(
         modifier
             .size(72.dp)
+            .raised(36.dp, color, blur = 14.dp, offsetY = 6.dp)
             .clip(CircleShape)
             .background(color)
+            .convexIfDepth(3f)
             .then(if (glass) Modifier.glassRim(CircleShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(32.dp)) }

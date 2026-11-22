@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.raised
+import hu.zsphone.dialer.ui.convexIfDepth
 import android.telecom.Call
 import android.telecom.CallAudioState
 import androidx.compose.foundation.background
@@ -310,8 +312,10 @@ private fun InCallContent(
                     Modifier
                         .padding(bottom = 32.dp)
                         .size(72.dp)
+                        .raised(36.dp, OneUi.EndRed, blur = 14.dp, offsetY = 6.dp)
                         .clip(CircleShape)
                         .background(OneUi.EndRed)
+                        .convexIfDepth(3f)
                         .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                         .clickable(onClick = onHangup),
                     contentAlignment = Alignment.Center,
@@ -347,9 +351,10 @@ private fun ControlButton(
                 .size(if (glass) 62.dp else 56.dp)
                 .then(
                     when {
-                        active -> Modifier.clip(CircleShape).background(Color.White)
+                        active -> Modifier.raised(28.dp, blur = 10.dp).clip(CircleShape).background(Color.White).convexIfDepth()
                         glass -> Modifier.glass(CircleShape, blur = false, strength = alpha * 1.3f)
-                        else -> Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.12f * alpha))
+                        else -> Modifier.raised(28.dp, blur = 10.dp).clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f * alpha)).convexIfDepth(2.5f)
                     }
                 ),
             contentAlignment = Alignment.Center,
@@ -385,8 +390,10 @@ private fun SwipeCircle(color: Color, icon: ImageVector, label: String, onTrigge
             Modifier
                 .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
                 .size(72.dp)
+                .raised(36.dp, color, blur = 14.dp, offsetY = 6.dp)
                 .clip(CircleShape)
                 .background(color)
+                .convexIfDepth(3f)
                 .then(if (LocalInCallGlass.current) Modifier.glassRim(CircleShape) else Modifier)
                 .pointerInput(Unit) {
                     detectDragGestures(

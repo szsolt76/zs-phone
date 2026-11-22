@@ -1,5 +1,8 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.raised
+import hu.zsphone.dialer.ui.convexIfDepth
+import hu.zsphone.dialer.ui.LocalDepth
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -188,8 +191,10 @@ fun KeypadScreen(
             Box(
                 Modifier
                     .size(72.dp)
+                    .raised(36.dp, OneUi.CallGreen, blur = 14.dp, offsetY = 6.dp)
                     .clip(CircleShape)
                     .background(OneUi.CallGreen)
+                    .convexIfDepth(3f)
                     .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                     .clickable {
                         if (number.isEmpty()) {
@@ -251,11 +256,15 @@ fun DialPad(
                 row.forEach { (digit, letters) ->
                     val ch = digit[0]
                     // Üveg módban kerek üveggombok (Liquid Glass), egyébként lapos One UI billentyűk
-                    Box(Modifier.weight(1f).height(if (glass) 82.dp else 72.dp), contentAlignment = Alignment.Center) {
+                    val depth3d = LocalDepth.current && !glass
+                    Box(Modifier.weight(1f).height(if (glass || depth3d) 82.dp else 72.dp), contentAlignment = Alignment.Center) {
                     Column(
                         Modifier
                             .then(
                                 if (glass) Modifier.size(74.dp).glass(CircleShape, blur = false)
+                                // 3D: kerek, lebegő, domború billentyűk
+                                else if (depth3d) Modifier.size(72.dp).raised(36.dp, blur = 12.dp, offsetY = 5.dp)
+                                    .clip(CircleShape).background(MaterialTheme.colorScheme.surface).convexIfDepth(1.5f)
                                 else Modifier.fillMaxSize().clip(OneUi.CardShape)
                             )
                             .combinedClickable(

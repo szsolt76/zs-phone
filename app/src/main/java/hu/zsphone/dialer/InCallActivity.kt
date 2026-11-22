@@ -115,6 +115,7 @@ private fun InCallTheme(content: @androidx.compose.runtime.Composable () -> Unit
             hu.zsphone.dialer.ui.LocalAvatarDefault provides
                 hu.zsphone.dialer.ui.AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
             hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
+            hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
             content = content,
         )
     }

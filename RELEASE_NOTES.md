@@ -1,3 +1,8 @@
+# FlowPhone 2.0.1
+
+- **3D az egész felületen**: kerek, lebegő tárcsázó billentyűk, domború hívás/bontás/hívásvezérlő gombok, kiemelt keresőmező és szűrők, névjegy-adatlap és -szerkesztő kártyái, tömör színes, domború műveletgombok.
+- **Kedvencek lenyíló panelje 3D-ben**: önálló, lebegő mező, tömör színes, árnyékolt Hívás / Üzenet / Kedvenc / Adatok gombokkal.
+
 # FlowPhone 2.0
 
 - **3D megjelenés** (a zs-profil mintájára; Beállítások → Megjelenés → Térhatás): lebegő, árnyékolt mezők, domború névjegyképek. A listákban minden sor önálló, kiemelt mező (nincs elválasztó vonal); sötét témában mélyebb árnyék és halvány felső perem.

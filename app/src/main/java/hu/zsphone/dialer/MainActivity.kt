@@ -1,5 +1,6 @@
 package hu.zsphone.dialer
 
+import hu.zsphone.dialer.ui.surfaceCard
 import hu.zsphone.dialer.ui.depthShadow
 import android.Manifest
 import android.app.role.RoleManager
@@ -504,8 +505,7 @@ private fun InfoBanner(title: String, body: String, button: String, onClick: () 
         Modifier
             .padding(12.dp)
             .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .surfaceCard(OneUi.CardRadius)
             .padding(20.dp)
     ) {
         Text(title, fontSize = 16.sp, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
@@ -522,8 +522,7 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
         Modifier
             .padding(12.dp)
             .fillMaxWidth()
-            .clip(OneUi.CardShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .surfaceCard(OneUi.CardRadius)
             .padding(20.dp)
     ) {
         Text(stringResource(R.string.set_default_title), fontSize = 16.sp, fontWeight = FontWeight.Normal,
