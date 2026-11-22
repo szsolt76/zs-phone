@@ -1,5 +1,9 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -202,13 +206,32 @@ private fun InCallContent(
             // Félképernyős kép: a felső ~55%-ot tölti ki, lefelé a háttérbe olvad
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val h = maxHeight * 0.58f
-                Box(Modifier.fillMaxWidth().height(h)) {
+                // A kép alja átlátszó színátmenettel tűnik el, így pontosan a beállított háttérbe
+                // (szín, színátmenet vagy háttérkép) olvad bele.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(h)
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                Brush.verticalGradient(
+                                    0f to Color.Black,
+                                    0.55f to Color.Black,
+                                    1f to Color.Transparent,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
+                        }
+                ) {
                     AsyncImage(
                         model = ui.photoUri,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
+                    // felül enyhe sötétítés a szöveg olvashatóságáért
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -216,8 +239,6 @@ private fun InCallContent(
                                 Brush.verticalGradient(
                                     0f to Color.Black.copy(alpha = 0.45f),
                                     0.3f to Color.Transparent,
-                                    0.62f to Color(0xFF1C2B3D).copy(alpha = 0.55f),
-                                    1f to Color(0xFF1A2839),
                                 )
                             )
                     )
@@ -308,13 +329,12 @@ private fun InCallContent(
                 }
 
                 // Csörgéskor gyors gombok: üzenet küldése / visszahívási emlékeztető (mindkettő elutasítja a hívást)
-                if (ringing && (style.quickMessage || style.quickReminder)) {
+                if (ringing && style.quickMessage) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                     ) {
-                        if (style.quickMessage) QuickPill(Icons.AutoMirrored.Filled.Message, "Üzenet küldése", onQuickMessage)
-                        if (style.quickReminder) QuickPill(Icons.Filled.Alarm, "Emlékeztető", onQuickReminder)
+                        QuickPill(Icons.AutoMirrored.Filled.Message, "Üzenet küldése", onQuickMessage)
                     }
                 }
 
@@ -472,11 +492,12 @@ private fun QuickPill(icon: ImageVector, label: String, onClick: () -> Unit) {
             .background(Color.White.copy(alpha = 0.16f))
             .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp)
+        Spacer(Modifier.width(6.dp))
+        // mindig egy sorban (ne törjön „Emlékezte-tő”-re)
+        Text(label, color = Color.White, fontSize = 14.sp, maxLines = 1, softWrap = false)
     }
 }

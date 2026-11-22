@@ -367,10 +367,6 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
                 SettingsSwitchRow("Üzenet küldése", "Elutasítja a hívást és üzenetet ír a hívónak", style.quickMessage) {
                     onChange(style.copy(quickMessage = it))
                 }
-                SettingsDivider()
-                SettingsSwitchRow("Emlékeztető", "Elutasítja a hívást és visszahívási emlékeztetőt tesz az értesítések közé", style.quickReminder) {
-                    onChange(style.copy(quickReminder = it))
-                }
             }
         } else {
             SettingsSection("Oszlopok") {

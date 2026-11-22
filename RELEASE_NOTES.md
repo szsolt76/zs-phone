@@ -1,3 +1,8 @@
+# FlowPhone 3.0.4
+
+- A félképernyős profilkép alja átlátszó színátmenettel tűnik el, így pontosan a beállított háttérbe (szín, színátmenet vagy háttérkép) olvad bele.
+- Csörgésképernyő: az „Emlékeztető” gomb megszűnt, az „Üzenet küldése” középre került, és felirata mindig egy sorban marad.
+
 # FlowPhone 3.0.3
 
 - Javítva: a teszthívás alsó gombjai nem csúsznak a navigációs sáv alá; a billentyűzet megnyitásakor is látszik a beviteli sor.
