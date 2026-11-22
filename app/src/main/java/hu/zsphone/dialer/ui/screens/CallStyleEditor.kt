@@ -31,6 +31,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import hu.zsphone.dialer.ui.SettingsActionRow
+import hu.zsphone.dialer.ui.SettingsColorPicker
+import hu.zsphone.dialer.ui.SettingsDivider
+import hu.zsphone.dialer.ui.SettingsRadioList
+import hu.zsphone.dialer.ui.SettingsSection
+import hu.zsphone.dialer.ui.SettingsSliderRow
+import hu.zsphone.dialer.ui.SettingsSwitchRow
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
@@ -219,14 +229,22 @@ fun CallThemesContent(style: CallStyle, answerStyle: AnswerStyle, onChange: (Cal
 // Szerkesztő
 // ======================================================================
 
-private val SWATCHES = listOf(
-    0xFF21B45B, 0xFF00A6B4, 0xFF3E91FF, 0xFF7C5CFF, 0xFFEC6EA0, 0xFFE53935, 0xFFE86F00, 0xFF4A5568, 0xFFF2F2F2,
+private val ACTION_COLORS = listOf(
+    0xFF21B45B to "Zöld", 0xFF00A6B4 to "Türkiz", 0xFF3E91FF to "Kék", 0xFF7C5CFF to "Lila",
+    0xFFEC6EA0 to "Rózsa", 0xFFE53935 to "Piros", 0xFFE86F00 to "Narancs", 0xFF4A5568 to "Grafit",
 )
 private val GRADIENTS = listOf(
-    0xFF22344A to 0xFF0E1620, 0xFF3C2870 to 0xFF0F0C1E, 0xFF14647A to 0xFF080C1A,
-    0xFF6E2A4A to 0xFF140814, 0xFF2E5A3A to 0xFF0A140E, 0xFF1E2030 to 0xFF08080C,
+    Triple(0xFF22344A, 0xFF0E1620, "Alap"), Triple(0xFF3C2870, 0xFF0F0C1E, "Lila"), Triple(0xFF14647A, 0xFF080C1A, "Tenger"),
+    Triple(0xFF6E2A4A, 0xFF140814, "Bor"), Triple(0xFF2E5A3A, 0xFF0A140E, "Erdő"), Triple(0xFF1E2030, 0xFF08080C, "Éjfél"),
 )
-private val TINTS = listOf(0L, 0xFF3E91FF, 0xFF7C5CFF, 0xFFE86F00, 0xFF21B45B, 0xFF000000)
+private val SOLIDS = listOf(
+    0xFF0E1620 to "Éjkék", 0xFF101014 to "Fekete", 0xFF1E2A40 to "Tengerész", 0xFF2A1E40 to "Szilva",
+    0xFF1E3A2E to "Fenyő", 0xFF3A1E26 to "Bordó", 0xFF3A3A40 to "Grafit", 0xFF5A4630 to "Mokka",
+)
+private val TINTS = listOf(
+    0L to "Nincs", 0xFF3E91FF to "Kék", 0xFF7C5CFF to "Lila", 0xFFE86F00 to "Narancs",
+    0xFF21B45B to "Zöld", 0xFFEC6EA0 to "Rózsa", 0xFF000000 to "Fekete",
+)
 
 @Composable
 fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, onChange: (CallStyle) -> Unit) {
@@ -242,6 +260,7 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
             if (path != null) setBg(look.bg.copy(kind = BgKind.CUSTOM, customPath = path))
         }
     }
+    fun pickImage() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -249,117 +268,104 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
         }
 
         // ---------- Háttér ----------
-        EditorSection("Háttér") {
-            ChipRow(BgKind.entries.map { it.label }, look.bg.kind.ordinal) { i ->
+        SettingsSection("Háttér") {
+            SettingsRadioList(BgKind.entries.map { it.label }, look.bg.kind.ordinal) { i ->
                 val k = BgKind.entries[i]
-                if (k == BgKind.CUSTOM && look.bg.customPath == null) {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                } else setBg(look.bg.copy(kind = k))
+                if (k == BgKind.CUSTOM && look.bg.customPath == null) pickImage() else setBg(look.bg.copy(kind = k))
             }
-            when (look.bg.kind) {
-                BgKind.BUILTIN -> {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        BuiltinBackgrounds.all.forEach { (id, label) ->
-                            val sel = look.bg.builtin == id
-                            Column(
-                                Modifier.padding(end = 10.dp).clickable { setBg(look.bg.copy(builtin = id)) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                BackgroundThumb(
-                                    BgSpec(kind = BgKind.BUILTIN, builtin = id, blur = 0, dim = 0), null,
-                                    Modifier.size(64.dp, 96.dp).clip(RoundedCornerShape(12.dp)).then(
-                                        if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)) else Modifier
-                                    ),
-                                )
-                                Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                BgKind.GRADIENT -> {
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        GRADIENTS.forEach { (a, b) ->
-                            val sel = look.bg.color1 == a && look.bg.color2 == b
-                            Box(
-                                Modifier
-                                    .padding(end = 10.dp)
-                                    .size(44.dp, 64.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Brush.verticalGradient(listOf(Color(a), Color(b))))
-                                    .then(if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
-                                    .clickable { setBg(look.bg.copy(color1 = a, color2 = b)) }
-                            )
-                        }
-                    }
-                }
-                BgKind.SOLID -> Swatches(GRADIENTS.map { it.first } + SWATCHES, look.bg.color1) { setBg(look.bg.copy(color1 = it)) }
-                BgKind.CUSTOM -> {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp))
-                            .clickable { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.AddPhotoAlternate, null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Másik kép választása", color = MaterialTheme.colorScheme.primary, fontSize = 15.sp)
-                    }
-                }
-                else -> Unit
+        }
+        when (look.bg.kind) {
+            BgKind.BUILTIN -> SettingsSection("Háttérkép") {
+                BuiltinPicker(look.bg.builtin) { setBg(look.bg.copy(builtin = it)) }
             }
-            if (look.bg.kind in listOf(BgKind.BLURRED_PHOTO, BgKind.BUILTIN, BgKind.CUSTOM)) {
-                PercentSlider("Homályosítás", look.bg.blur) { setBg(look.bg.copy(blur = it)) }
-                PercentSlider("Átlátszóság", look.bg.opacity) { setBg(look.bg.copy(opacity = it)) }
+            BgKind.GRADIENT -> SettingsSection("Színátmenet") {
+                GradientPicker(look.bg.color1, look.bg.color2) { a, b -> setBg(look.bg.copy(color1 = a, color2 = b)) }
             }
-            if (look.bg.kind != BgKind.DEFAULT) {
-                PercentSlider("Sötétítés", look.bg.dim) { setBg(look.bg.copy(dim = it)) }
-                Label("Színezés")
-                Swatches(TINTS, look.bg.tint, allowNone = true) { setBg(look.bg.copy(tint = it)) }
+            BgKind.SOLID -> SettingsSection("Szín") {
+                SettingsColorPicker(SOLIDS, look.bg.color1) { setBg(look.bg.copy(color1 = it)) }
+            }
+            BgKind.CUSTOM -> SettingsSection("Saját kép") {
+                SettingsActionRow(Icons.Outlined.AddPhotoAlternate, "Másik kép választása") { pickImage() }
+            }
+            else -> Unit
+        }
+        if (look.bg.kind != BgKind.DEFAULT) {
+            SettingsSection("Háttér hatásai") {
+                if (look.bg.kind in listOf(BgKind.BLURRED_PHOTO, BgKind.BUILTIN, BgKind.CUSTOM)) {
+                    SettingsSliderRow("Homályosítás", look.bg.blur, 0, 100, { "$it%" }, "Éles", "Homályos") { setBg(look.bg.copy(blur = it)) }
+                    SettingsDivider()
+                    SettingsSliderRow("Átlátszóság", look.bg.opacity, 0, 100, { "$it%" }, "Áttetsző", "Teljesen látszik") { setBg(look.bg.copy(opacity = it)) }
+                    SettingsDivider()
+                }
+                SettingsSliderRow("Sötétítés", look.bg.dim, 0, 100, { "$it%" }, "Nincs", "Sötét") { setBg(look.bg.copy(dim = it)) }
+            }
+            SettingsSection("Színezés") {
+                SettingsColorPicker(TINTS, look.bg.tint) { setBg(look.bg.copy(tint = it)) }
             }
         }
 
         // ---------- Profilkép ----------
-        EditorSection("Profilkép") {
-            Label("Hely")
-            ChipRow(PhotoPlace.entries.map { it.label }, look.photoPlace.ordinal) { setLook(look.copy(photoPlace = PhotoPlace.entries[it])) }
-            Label("Forma")
-            ChipRow(IconShape.entries.map { it.label }, look.photoShape.ordinal) { setLook(look.copy(photoShape = IconShape.entries[it])) }
-            ValueSlider("Méret", look.photoSize, 56, 280, "${look.photoSize} dp") { setLook(look.copy(photoSize = it)) }
-            Label("Keret")
-            ChipRow(PhotoFrame.entries.map { it.label }, look.photoFrame.ordinal) { setLook(look.copy(photoFrame = PhotoFrame.entries[it])) }
+        SettingsSection("Profilkép helye") {
+            SettingsRadioList(PhotoPlace.entries.map { it.label }, look.photoPlace.ordinal) { setLook(look.copy(photoPlace = PhotoPlace.entries[it])) }
+        }
+        SettingsSection("Profilkép formája") {
+            SettingsRadioList(IconShape.entries.map { it.label }, look.photoShape.ordinal) { setLook(look.copy(photoShape = IconShape.entries[it])) }
+        }
+        SettingsSection("Profilkép mérete és kerete") {
+            SettingsSliderRow("Méret", look.photoSize, 56, 280, { "$it dp" }, "Kicsi", "Nagy") { setLook(look.copy(photoSize = it)) }
+            SettingsDivider()
+            SettingsRadioList(PhotoFrame.entries.map { "Keret: " + it.label.lowercase() }, look.photoFrame.ordinal) {
+                setLook(look.copy(photoFrame = PhotoFrame.entries[it]))
+            }
         }
 
         // ---------- Fogadó- és letevőgomb (közös a két képernyőn) ----------
-        EditorSection(if (ring) "Fogadó- és elutasító gomb" else "Bontás gomb") {
-            Label("Forma")
-            ChipRow(ActionShape.entries.map { it.label }, style.actionShape.ordinal) { onChange(style.copy(actionShape = ActionShape.entries[it], themeId = null)) }
-            ValueSlider("Méret", style.actionSize, 52, 96, "${style.actionSize} dp") { onChange(style.copy(actionSize = it, themeId = null)) }
-            Label("Fogadás színe")
-            Swatches(SWATCHES, style.answerColor) { onChange(style.copy(answerColor = it, themeId = null)) }
-            Label("Elutasítás / bontás színe")
-            Swatches(SWATCHES, style.endColor) { onChange(style.copy(endColor = it, themeId = null)) }
-            Label("Ikon és felirat")
-            ChipRow(ActionLabel.entries.map { it.label }, style.actionLabel.ordinal) { onChange(style.copy(actionLabel = ActionLabel.entries[it], themeId = null)) }
-            Label("Stílus")
-            ChipRow(ActionLook.entries.map { it.label }, style.actionLook.ordinal) { onChange(style.copy(actionLook = ActionLook.entries[it], themeId = null)) }
+        val btnTitle = if (ring) "Fogadó- és elutasító gomb" else "Bontás gomb"
+        SettingsSection("$btnTitle – forma") {
+            SettingsRadioList(ActionShape.entries.map { it.label }, style.actionShape.ordinal) {
+                onChange(style.copy(actionShape = ActionShape.entries[it], themeId = null))
+            }
+        }
+        SettingsSection("$btnTitle – méret és stílus") {
+            SettingsSliderRow("Méret", style.actionSize, 52, 96, { "$it dp" }, "Kicsi", "Nagy") { onChange(style.copy(actionSize = it, themeId = null)) }
+            SettingsDivider()
+            SettingsRadioList(ActionLook.entries.map { it.label }, style.actionLook.ordinal) {
+                onChange(style.copy(actionLook = ActionLook.entries[it], themeId = null))
+            }
+        }
+        SettingsSection("Ikon és felirat") {
+            SettingsRadioList(ActionLabel.entries.map { it.label }, style.actionLabel.ordinal) {
+                onChange(style.copy(actionLabel = ActionLabel.entries[it], themeId = null))
+            }
+        }
+        if (ring) {
+            SettingsSection("Fogadás színe") {
+                SettingsColorPicker(ACTION_COLORS, style.answerColor) { onChange(style.copy(answerColor = it, themeId = null)) }
+            }
+        }
+        SettingsSection(if (ring) "Elutasítás színe" else "Bontás színe") {
+            SettingsColorPicker(ACTION_COLORS, style.endColor) { onChange(style.copy(endColor = it, themeId = null)) }
         }
 
         if (ring) {
-            EditorSection("Gyors gombok") {
-                SwitchLine("Üzenet küldése", "Elutasítja a hívást és üzenetet ír a hívónak", style.quickMessage) {
+            SettingsSection("Gyors gombok") {
+                SettingsSwitchRow("Üzenet küldése", "Elutasítja a hívást és üzenetet ír a hívónak", style.quickMessage) {
                     onChange(style.copy(quickMessage = it))
                 }
-                SwitchLine("Emlékeztető", "Elutasítja a hívást és visszahívási emlékeztetőt tesz az értesítések közé", style.quickReminder) {
+                SettingsDivider()
+                SettingsSwitchRow("Emlékeztető", "Elutasítja a hívást és visszahívási emlékeztetőt tesz az értesítések közé", style.quickReminder) {
                     onChange(style.copy(quickReminder = it))
                 }
             }
         } else {
-            EditorSection("Gombok") {
-                Label("Oszlopok")
-                ChipRow(listOf("3 oszlop", "4 oszlop"), if (style.columns == 4) 1 else 0) { onChange(style.copy(columns = 3 + it)) }
+            SettingsSection("Oszlopok") {
+                SettingsRadioList(listOf("3 oszlop", "4 oszlop"), if (style.columns == 4) 1 else 0) { onChange(style.copy(columns = 3 + it)) }
+            }
+            SettingsSection("Gombok sorrendje") {
                 style.buttons.forEachIndexed { i, b ->
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(b.label, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    if (i > 0) SettingsDivider()
+                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(b.label, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                         IconButton(onClick = { onChange(style.copy(buttons = style.buttons.moved(i, -1))) }, enabled = i > 0) {
                             Icon(Icons.Filled.KeyboardArrowUp, "Fel")
                         }
@@ -367,45 +373,102 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
                             Icon(Icons.Filled.KeyboardArrowDown, "Le")
                         }
                         IconButton(onClick = { onChange(style.copy(buttons = style.buttons - b)) }, enabled = style.buttons.size > 1) {
-                            Icon(Icons.Filled.Close, "Eltávolítás", tint = Color(0xFFE53935))
+                            Icon(Icons.Outlined.RemoveCircleOutline, "Eltávolítás", tint = Color(0xFFE53935))
                         }
                     }
                 }
-                val missing = CallButton.entries.filter { it !in style.buttons }
-                if (missing.isNotEmpty()) {
-                    Label("Hozzáadás")
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        missing.forEach { b ->
-                            Row(
-                                Modifier
-                                    .padding(end = 8.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                                    .clickable { onChange(style.copy(buttons = style.buttons + b)) }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(Icons.Filled.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(b.label, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
+            }
+            val missing = CallButton.entries.filter { it !in style.buttons }
+            if (missing.isNotEmpty()) {
+                SettingsSection("Gomb hozzáadása") {
+                    missing.forEachIndexed { i, b ->
+                        if (i > 0) SettingsDivider()
+                        SettingsActionRow(Icons.Filled.Add, b.label) { onChange(style.copy(buttons = style.buttons + b)) }
                     }
                 }
             }
         }
 
         // a két képernyő összehangolása
-        Text(
-            if (ring) "Háttér és profilkép másolása a hívásképernyőre" else "Háttér és profilkép másolása a csörgésképernyőre",
-            color = MaterialTheme.colorScheme.primary, fontSize = 15.sp,
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { onChange(if (ring) style.copy(call = style.ring) else style.copy(ring = style.call)) }
-                .padding(8.dp),
-        )
+        SettingsSection("Összehangolás") {
+            SettingsActionRow(
+                Icons.Outlined.ContentCopy,
+                if (ring) "Háttér és profilkép másolása a hívásképernyőre" else "Háttér és profilkép másolása a csörgésképernyőre",
+            ) { onChange(if (ring) style.copy(call = style.ring) else style.copy(ring = style.call)) }
+        }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Beépített háttérképek választója (rács, a kiválasztott kiemelt kerettel és pipával). */
+@Composable
+private fun BuiltinPicker(selected: String, onSelect: (String) -> Unit) {
+    Column(Modifier.padding(8.dp)) {
+        BuiltinBackgrounds.all.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (id, label) ->
+                    val sel = selected == id
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onSelect(id) }.padding(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            BackgroundThumb(
+                                BgSpec(kind = BgKind.BUILTIN, builtin = id, blur = 0, dim = 0), null,
+                                Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(14.dp)).then(
+                                    if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier
+                                ),
+                            )
+                            if (sel) Box(
+                                Modifier.size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            label, fontSize = 12.sp, maxLines = 1,
+                            color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GradientPicker(c1: Long, c2: Long, onSelect: (Long, Long) -> Unit) {
+    Column(Modifier.padding(8.dp)) {
+        GRADIENTS.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (a, b, label) ->
+                    val sel = c1 == a && c2 == b
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { onSelect(a, b) }.padding(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(72.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Brush.verticalGradient(listOf(Color(a), Color(b))))
+                                .then(if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (sel) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            label, fontSize = 12.sp,
+                            color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -431,113 +494,3 @@ private fun copyBackground(context: Context, uri: Uri, tag: String): String? = r
     f.absolutePath
 }.getOrNull()
 
-// ---------- apró építőelemek ----------
-
-@Composable
-private fun EditorSection(title: String, content: @Composable () -> Unit) {
-    Text(
-        title, fontSize = 14.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(start = 28.dp, top = 18.dp, bottom = 8.dp),
-    )
-    Column(
-        Modifier
-            .padding(horizontal = 12.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .surfaceCard(26.dp)
-            .padding(vertical = 8.dp)
-    ) { content() }
-}
-
-@Composable
-private fun Label(text: String) {
-    Text(
-        text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 2.dp),
-    )
-}
-
-@Composable
-private fun ChipRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEachIndexed { i, o ->
-            val sel = i == selected
-            Text(
-                o, fontSize = 14.sp,
-                color = if (sel) Color.White else MaterialTheme.colorScheme.onSurface,
-                fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { onSelect(i) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun Swatches(colors: List<Long>, selected: Long, allowNone: Boolean = false, onSelect: (Long) -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        colors.forEach { c ->
-            val sel = c == selected
-            Box(
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .then(if (sel) Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                    .padding(4.dp)
-                    .clip(CircleShape)
-                    .background(if (c == 0L && allowNone) MaterialTheme.colorScheme.surfaceVariant else Color(c))
-                    .border(0.7.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .clickable { onSelect(c) },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (c == 0L && allowNone) Icon(Icons.Filled.Close, "Nincs", modifier = Modifier.size(16.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PercentSlider(label: String, value: Int, onValue: (Int) -> Unit) =
-    ValueSlider(label, value, 0, 100, "$value%", onValue)
-
-@Composable
-private fun ValueSlider(label: String, value: Int, min: Int, max: Int, valueText: String, onValue: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            Text(label, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-            Text(valueText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onValue(it.toInt()) },
-            valueRange = min.toFloat()..max.toFloat(),
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun SwitchLine(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-            Text(sub, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
