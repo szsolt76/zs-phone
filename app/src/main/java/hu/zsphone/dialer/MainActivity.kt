@@ -1,5 +1,6 @@
 package hu.zsphone.dialer
 
+import hu.zsphone.dialer.ui.depthShadow
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Intent
@@ -163,6 +164,8 @@ class MainActivity : ComponentActivity() {
             ZsPhoneTheme(dark = dark, accent = settings.accent) {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
+                    hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
+                    hu.zsphone.dialer.ui.LocalIconShape provides settings.iconShape,
                     hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
                 ) {
                     PhoneApp(dialNumber, refreshTick, openRecentsTick, openContactRequest)
@@ -601,6 +604,7 @@ private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
     ) {
         Row(
             Modifier
+                .then(if (hu.zsphone.dialer.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
                 .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
@@ -642,6 +646,7 @@ private fun GlassTabs(selected: Int, onSelect: (Int) -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .then(if (hu.zsphone.dialer.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
                 .glass(CircleShape)
                 .padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),

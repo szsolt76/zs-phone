@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class NavStyle { TEXT, ICONS, ICONS_AND_TEXT, FLOATING, GLASS }
 enum class TabAnimation { NONE, SLIDE, FADE }
-enum class FavoritesView { LIST, GRID }
+enum class FavoritesView { LIST, GRID, FRAME, CARD }
 enum class FavoriteTap { EXPAND, CALL, MESSAGE, DETAILS }
 enum class StartScreen { KEYPAD, RECENTS, CONTACTS, LAST }
 /** Színséma (kiemelőszín) – világos és sötét változat. DYNAMIC = háttérkép alapján (Android 12+). */
@@ -69,6 +69,10 @@ data class AppSettings(
     val inCallGlass: Boolean = false,
     /** Üveg-elmosás erőssége 0–100. */
     val glassBlur: Int = 60,
+    /** Térhatású (3D) megjelenés: lebegő mezők, domború ikonok. */
+    val depth: Boolean = true,
+    /** A kedvencek ikonjainak formája. */
+    val iconShape: hu.zsphone.dialer.ui.IconShape = hu.zsphone.dialer.ui.IconShape.CIRCLE,
     val answerStyle: AnswerStyle = AnswerStyle.SWIPE,
 )
 
@@ -106,6 +110,8 @@ object SettingsStore {
             glassButtons = p.getBoolean("glass_buttons", false),
             inCallGlass = p.getBoolean("incall_glass", false),
             glassBlur = p.getInt("glass_blur", 60),
+            depth = p.getBoolean("depth", true),
+            iconShape = p.enum("icon_shape", hu.zsphone.dialer.ui.IconShape.CIRCLE),
             answerStyle = p.enum("answer_style", AnswerStyle.SWIPE),
         )
     }
@@ -137,6 +143,8 @@ object SettingsStore {
             ?.putBoolean("glass_buttons", s.glassButtons)
             ?.putBoolean("incall_glass", s.inCallGlass)
             ?.putInt("glass_blur", s.glassBlur)
+            ?.putBoolean("depth", s.depth)
+            ?.putString("icon_shape", s.iconShape.name)
             ?.putString("answer_style", s.answerStyle.name)
             ?.apply()
     }

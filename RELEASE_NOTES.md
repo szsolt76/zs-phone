@@ -1,3 +1,9 @@
+# FlowPhone 2.0
+
+- **3D megjelenés** (a zs-profil mintájára; Beállítások → Megjelenés → Térhatás): lebegő, árnyékolt mezők, domború névjegyképek. A listákban minden sor önálló, kiemelt mező (nincs elválasztó vonal); sötét témában mélyebb árnyék és halvány felső perem.
+- **Kedvencek ikonformája**: kör, squircle (One UI), lekerekített négyzet, négyzet, csepp, hatszög.
+- **Új kedvenc-nézetek**: *Keretben* (One UI 9-szerű négyzetes keret) és *Kártya* (a kép kitölti a csempét). A nézetváltó gomb körbe vált: Lista → Ikonok → Keretben → Kártya.
+
 # FlowPhone 1.4.1
 
 - **One UI-stílusú ⋮ menü**: lekerekített kártya az app színeivel; üveg stílusnál áttetsző háttér fényes peremmel.
