@@ -1,3 +1,7 @@
+# FlowPhone 3.0.2
+
+- **Teszthívás**: a Témák, a Hívásképernyő és a Csörgésképernyő oldalon „Kipróbálás” – a valódi képernyő teljes méretben, szimulált hívással (fogadás, elutasítás, némítás, hangszóró, tartás, billentyűzet, bontás, gyors gombok). Valódi hívás nem indul.
+
 # FlowPhone 3.0.1
 
 - Az új szerkesztő oldalak (témák, háttér, profilkép, gombok) az app meglévő beállítás-stílusát kapták: One UI-csúszkák, pipás választólisták, kerek színválasztó, kapcsolósorok és kiemelőszínű művelet-sorok.
