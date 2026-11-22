@@ -157,15 +157,10 @@ fun CallThemesContent(style: CallStyle, answerStyle: AnswerStyle, onChange: (Cal
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        var testing by remember { mutableStateOf(false) }
-        if (testing) CallTestScreen(style, answerStyle, startRinging = true) { testing = false }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             CallPreview(style, ring = true, answerStyle = answerStyle)
         }
-        SettingsSection("Kipróbálás") {
-            SettingsActionRow(Icons.Outlined.PlayCircle, "Teszthívás a kiválasztott témával") { testing = true }
-        }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(16.dp))
         CallThemes.all.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { t ->
@@ -271,15 +266,9 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
     }
     fun pickImage() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
-    var testing by remember { mutableStateOf(false) }
-    if (testing) CallTestScreen(style, answerStyle, startRinging = ring) { testing = false }
-
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             CallPreview(style, ring, answerStyle)
-        }
-        SettingsSection("Kipróbálás") {
-            SettingsActionRow(Icons.Outlined.PlayCircle, if (ring) "Teszthívás fogadása" else "Teszthívás indítása") { testing = true }
         }
 
         // ---------- Háttér ----------

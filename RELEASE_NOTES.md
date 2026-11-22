@@ -1,3 +1,7 @@
+# FlowPhone 3.0.5
+
+- A „Kipróbálás” (teszthívás) eltávolítva a beállításokból.
+
 # FlowPhone 3.0.4
 
 - A félképernyős profilkép alja átlátszó színátmenettel tűnik el, így pontosan a beállított háttérbe (szín, színátmenet vagy háttérkép) olvad bele.
