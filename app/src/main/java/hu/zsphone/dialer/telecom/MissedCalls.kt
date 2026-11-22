@@ -87,6 +87,26 @@ object MissedCalls {
         NotificationManagerCompat.from(ctx).notify(NOTIF_ID, b.build())
     }
 
+    /** Csörgésképernyő „Emlékeztető” gombja: visszahívási emlékeztető értesítés. */
+    fun reminder(ctx: Context, number: String, name: String?) {
+        ensureChannel(ctx)
+        if (!canPost(ctx) || number.isBlank()) return
+        val who = name ?: number
+        val b = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_call)
+            .setContentTitle("Visszahívás: $who")
+            .setContentText("Emlékeztető a csörgésképernyőről")
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
+            .addAction(0, "Visszahívás", broadcast(ctx, ACTION_CALL_BACK, number, 11 + (number.hashCode() and 0xFFFF)))
+            .addAction(0, "Üzenet", broadcast(ctx, ACTION_MESSAGE, number, 12 + (number.hashCode() and 0xFFFF)))
+        NotificationManagerCompat.from(ctx).notify(5000 + (number.hashCode() and 0xFFF), b.build())
+    }
+
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("missed", Context.MODE_PRIVATE)
 
     /** Saját számláló a meg nem nézett nem fogadott hívásokhoz (nem kell a hívásnaplóra várni). */

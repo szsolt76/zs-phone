@@ -1,5 +1,17 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.ui.platform.LocalContext
+import hu.zsphone.dialer.data.CallButton
+import hu.zsphone.dialer.data.PhotoPlace
+import hu.zsphone.dialer.telecom.CallActions
+import hu.zsphone.dialer.ui.ScreenBackground
 import hu.zsphone.dialer.ui.raised
 import hu.zsphone.dialer.ui.convexIfDepth
 import android.telecom.Call
@@ -11,7 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -96,9 +107,12 @@ fun InCallScreen(
     photoStyle: InCallPhoto = InCallPhoto.SMALL,
     glass: Boolean = false,
     answerStyle: AnswerStyle = AnswerStyle.SWIPE,
+    onQuickMessage: () -> Unit = {},
+    onQuickReminder: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalInCallGlass provides glass) {
-        InCallContent(ui, ended, audio, onAnswer, onReject, onHangup, onMute, onSpeaker, onBluetooth, onHold, onDtmf, onAddCall, photoStyle, glass, answerStyle)
+        InCallContent(ui, ended, audio, onAnswer, onReject, onHangup, onMute, onSpeaker, onBluetooth, onHold, onDtmf, onAddCall,
+            photoStyle, glass, answerStyle, onQuickMessage, onQuickReminder)
     }
 }
 
@@ -122,9 +136,18 @@ private fun InCallContent(
     photoStyle: InCallPhoto,
     glass: Boolean,
     answerStyle: AnswerStyle,
+    onQuickMessage: () -> Unit,
+    onQuickReminder: () -> Unit,
 ) {
-    val fullPhoto = photoStyle == InCallPhoto.FULLSCREEN && ui.photoUri != null
-    val halfPhoto = photoStyle == InCallPhoto.HALF && ui.photoUri != null
+    val context = LocalContext.current
+    val style = LocalCallStyle.current
+    val ringing = ui.state == Call.STATE_RINGING
+    val look = if (ringing) style.ring else style.call
+    // fél/teljes képernyős kép csak akkor, ha van névjegykép; különben középre kerül
+    val place = if ((look.photoPlace == PhotoPlace.HALF || look.photoPlace == PhotoPlace.FULL) && ui.photoUri == null)
+        PhotoPlace.CENTER else look.photoPlace
+    val fullPhoto = place == PhotoPlace.FULL
+    val halfPhoto = place == PhotoPlace.HALF
     var showKeypad by remember { mutableStateOf(false) }
     var dtmfDigits by remember { mutableStateOf("") }
 
@@ -145,24 +168,15 @@ private fun InCallContent(
     }
 
     val accent = MaterialTheme.colorScheme.primary
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                if (glass) Brush.linearGradient(
-                    listOf(lerp(accent, Color.Black, 0.25f), lerp(accent, Color(0xFF2A1450), 0.55f), Color(0xFF0B1220)),
-                    start = Offset.Zero, end = Offset.Infinite,
-                ) else Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620)))
-            )
-    ) {
-        // Üveg mód: a névjegykép erősen elmosva tölti ki a hátteret (a gombok mögött „üveg” hatás)
-        if (glass && ui.photoUri != null && !fullPhoto) {
-            AsyncImage(
-                model = ui.photoUri, contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().blur(48.dp),
-            )
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-        }
+    Box(Modifier.fillMaxSize()) {
+        // Háttér a beállított stílus szerint (alapértelmezett, elmosott kép, színátmenet, beépített vagy saját kép)
+        ScreenBackground(
+            look.bg, ui.photoUri,
+            if (glass) Brush.linearGradient(
+                listOf(lerp(accent, Color.Black, 0.25f), lerp(accent, Color(0xFF2A1450), 0.55f), Color(0xFF0B1220)),
+                start = Offset.Zero, end = Offset.Infinite,
+            ) else Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620))),
+        )
         if (fullPhoto) {
             // Teljes képernyős névjegykép, sötétítő átmenettel az olvashatóságért
             AsyncImage(
@@ -212,26 +226,53 @@ private fun InCallContent(
         }
         Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.height(40.dp))
-            Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
-            Spacer(Modifier.height(12.dp))
-            // Vékony betű, hosszú névnél kisebb méret, hogy lehetőleg egy sorban maradjon
+            Spacer(Modifier.height(if (place == PhotoPlace.TOP_LEFT) 24.dp else 40.dp))
             val title = ui.name ?: ui.number.ifEmpty { "Ismeretlen" }
-            val titleSize = when {
-                title.length <= 14 -> 34.sp
-                title.length <= 20 -> 28.sp
-                else -> 24.sp
-            }
-            Text(
-                title,
-                color = Color.White, fontSize = titleSize, fontWeight = FontWeight.Light,
-                lineHeight = titleSize * 1.1f, textAlign = TextAlign.Center,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-            if (ui.name != null) {
-                Spacer(Modifier.height(4.dp))
-                Text(ui.number, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+            val photoKey = ui.name ?: ui.number
+            val keypadOpen = showKeypad && !ringing
+            if (place == PhotoPlace.TOP_LEFT) {
+                // Bal felül: kép és mellette a név
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!keypadOpen) {
+                        CallPhoto(ui.name, photoKey, ui.photoUri, look, maxSize = 120.dp)
+                        Spacer(Modifier.width(18.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp)
+                        Text(
+                            title, color = Color.White, fontSize = if (title.length <= 14) 28.sp else 22.sp,
+                            fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (ui.name != null) Text(ui.number, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                    }
+                }
+            } else {
+                if (place == PhotoPlace.TOP && !keypadOpen) {
+                    CallPhoto(ui.name, photoKey, ui.photoUri, look, maxSize = 180.dp)
+                    Spacer(Modifier.height(16.dp))
+                }
+                Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
+                Spacer(Modifier.height(12.dp))
+                // Vékony betű, hosszú névnél kisebb méret, hogy lehetőleg egy sorban maradjon
+                val titleSize = when {
+                    title.length <= 14 -> 34.sp
+                    title.length <= 20 -> 28.sp
+                    else -> 24.sp
+                }
+                Text(
+                    title,
+                    color = Color.White, fontSize = titleSize, fontWeight = FontWeight.Light,
+                    lineHeight = titleSize * 1.1f, textAlign = TextAlign.Center,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+                if (ui.name != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(ui.number, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+                }
             }
 
             if (showKeypad && ui.state != Call.STATE_RINGING) {
@@ -263,12 +304,17 @@ private fun InCallContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     val fit = minOf(maxWidth * 0.72f, maxHeight)
-                    when {
-                        fullPhoto || halfPhoto -> Unit
-                        photoStyle == InCallPhoto.ICON -> Avatar(ui.name, key, minOf(120.dp, fit))
-                        photoStyle == InCallPhoto.LARGE ->
-                            Avatar(ui.name, key, minOf(280.dp, fit), ui.photoUri, RoundedCornerShape(minOf(280.dp, fit) * 0.2f))
-                        else -> Avatar(ui.name, key, minOf(120.dp, fit), ui.photoUri)
+                    if (place == PhotoPlace.CENTER) CallPhoto(ui.name, key, ui.photoUri, look, maxSize = fit)
+                }
+
+                // Csörgéskor gyors gombok: üzenet küldése / visszahívási emlékeztető (mindkettő elutasítja a hívást)
+                if (ringing && (style.quickMessage || style.quickReminder)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                    ) {
+                        if (style.quickMessage) QuickPill(Icons.AutoMirrored.Filled.Message, "Üzenet küldése", onQuickMessage)
+                        if (style.quickReminder) QuickPill(Icons.Filled.Alarm, "Emlékeztető", onQuickReminder)
                     }
                 }
 
@@ -290,17 +336,31 @@ private fun InCallContent(
                     val btAvailable = (audio?.supportedRouteMask ?: 0) and CallAudioState.ROUTE_BLUETOOTH != 0
                     val muted = audio?.isMuted == true
 
-                    Column(Modifier.padding(horizontal = 24.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ControlButton(Icons.AutoMirrored.Filled.VolumeUp, "Hangszóró", speakerOn) { onSpeaker(!speakerOn) }
-                            ControlButton(Icons.Filled.MicOff, "Némítás", muted) { onMute(!muted) }
-                            ControlButton(Icons.Filled.Dialpad, "Billentyűzet", false) { showKeypad = true }
-                        }
-                        Spacer(Modifier.height(20.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            ControlButton(Icons.Filled.Pause, "Tartás", ui.state == Call.STATE_HOLDING, enabled = ui.canHold, onClick = onHold)
-                            ControlButton(Icons.Filled.Bluetooth, "Bluetooth", route == CallAudioState.ROUTE_BLUETOOTH, enabled = btAvailable, onClick = onBluetooth)
-                            ControlButton(Icons.Filled.PersonAdd, "Hívás hozzáad.", false, onClick = onAddCall)
+                    // A gombsor a szerkesztőben beállított sorrendben és oszlopszámmal
+                    val cols = style.columns.coerceIn(3, 4)
+                    Column(Modifier.padding(horizontal = if (cols == 4) 12.dp else 24.dp)) {
+                        style.buttons.chunked(cols).forEachIndexed { rowIndex, row ->
+                            if (rowIndex > 0) Spacer(Modifier.height(16.dp))
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                row.forEach { b ->
+                                    when (b) {
+                                        CallButton.SPEAKER -> ControlButton(Icons.AutoMirrored.Filled.VolumeUp, b.label, speakerOn, cols = cols) { onSpeaker(!speakerOn) }
+                                        CallButton.MUTE -> ControlButton(Icons.Filled.MicOff, b.label, muted, cols = cols) { onMute(!muted) }
+                                        CallButton.KEYPAD -> ControlButton(Icons.Filled.Dialpad, b.label, false, cols = cols) { showKeypad = true }
+                                        CallButton.HOLD -> ControlButton(Icons.Filled.Pause, b.label, ui.state == Call.STATE_HOLDING, enabled = ui.canHold, cols = cols, onClick = onHold)
+                                        CallButton.BLUETOOTH -> ControlButton(Icons.Filled.Bluetooth, b.label, route == CallAudioState.ROUTE_BLUETOOTH, enabled = btAvailable, cols = cols, onClick = onBluetooth)
+                                        CallButton.ADD_CALL -> ControlButton(Icons.Filled.PersonAdd, b.label, false, cols = cols, onClick = onAddCall)
+                                        CallButton.MESSAGE -> ControlButton(Icons.AutoMirrored.Filled.Message, b.label, false, enabled = ui.number.isNotBlank(), cols = cols) {
+                                            CallActions.sendSms(context, ui.number)
+                                        }
+                                        CallButton.CONTACT -> ControlButton(Icons.Filled.AccountCircle, b.label, false, enabled = ui.number.isNotBlank(), cols = cols) {
+                                            openContactForNumber(context, ui.number)
+                                        }
+                                    }
+                                }
+                                // a hiányos utolsó sor ugyanakkora rácsban maradjon
+                                repeat(cols - row.size) { Spacer(Modifier.width(if (cols == 4) 80.dp else 96.dp)) }
+                            }
                         }
                     }
                     Spacer(Modifier.height(24.dp))
@@ -308,18 +368,12 @@ private fun InCallContent(
             }
 
             if (ui.state != Call.STATE_RINGING && !ended) {
-                Box(
-                    Modifier
+                CallActionFace(
+                    answer = false, label = "Bontás",
+                    modifier = Modifier
                         .padding(bottom = 32.dp)
-                        .size(72.dp)
-                        .raised(36.dp, OneUi.EndRed, blur = 14.dp, offsetY = 6.dp)
-                        .clip(CircleShape)
-                        .background(OneUi.EndRed)
-                        .convexIfDepth(3f)
-                        .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                         .clickable(onClick = onHangup),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.CallEnd, "Bontás", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                )
             } else if (ended) {
                 Spacer(Modifier.height(112.dp))
             }
@@ -334,13 +388,14 @@ private fun ControlButton(
     label: String,
     active: Boolean,
     enabled: Boolean = true,
+    cols: Int = 3,
     onClick: () -> Unit,
 ) {
     val alpha = if (enabled) 1f else 0.35f
     val glass = LocalInCallGlass.current
     Column(
         Modifier
-            .size(width = 96.dp, height = 96.dp)
+            .size(width = if (cols == 4) 80.dp else 96.dp, height = 96.dp)
             .clip(OneUi.CardShape)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -377,7 +432,8 @@ private fun SwipeCircle(color: Color, icon: ImageVector, label: String, onTrigge
     var offset by remember { mutableStateOf(Offset.Zero) }
     val progress = (offset.getDistance() / threshold).coerceIn(0f, 1f)
 
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(84.dp)) {
+    val answer = icon == Icons.Filled.Call
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.defaultMinSize(84.dp, 84.dp)) {
         // táguló gyűrű húzás közben
         Box(
             Modifier
@@ -389,12 +445,6 @@ private fun SwipeCircle(color: Color, icon: ImageVector, label: String, onTrigge
         Box(
             Modifier
                 .offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
-                .size(72.dp)
-                .raised(36.dp, color, blur = 14.dp, offsetY = 6.dp)
-                .clip(CircleShape)
-                .background(color)
-                .convexIfDepth(3f)
-                .then(if (LocalInCallGlass.current) Modifier.glassRim(CircleShape) else Modifier)
                 .pointerInput(Unit) {
                     detectDragGestures(
                         onDragEnd = {
@@ -408,6 +458,25 @@ private fun SwipeCircle(color: Color, icon: ImageVector, label: String, onTrigge
                     }
                 },
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(32.dp)) }
+        ) { CallActionFace(answer = answer, label = label) }
+    }
+}
+
+/** Csörgésképernyő gyors gombja (Üzenet küldése / Emlékeztető). */
+@Composable
+private fun QuickPill(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .raised(20.dp, blur = 10.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.16f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = Color.White, fontSize = 14.sp)
     }
 }

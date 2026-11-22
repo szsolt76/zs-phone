@@ -83,16 +83,8 @@ fun AnswerControls(
 
 @Composable
 private fun RoundButton(color: Color, icon: ImageVector, label: String, glass: Boolean, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(72.dp)
-            .raised(36.dp, color, blur = 14.dp, offsetY = 6.dp)
-            .clip(CircleShape)
-            .background(color)
-            .convexIfDepth(3f)
-            .then(if (glass) Modifier.glassRim(CircleShape) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(32.dp)) }
+    // a fogadó/letevő gomb megjelenése a hívásképernyő-szerkesztőben beállított stílus szerint
+    CallActionFace(answer = icon == Icons.Filled.Call, label = label, modifier = modifier)
 }
 
 // ---------- Koppintás ----------

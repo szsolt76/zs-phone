@@ -1,5 +1,8 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.PhoneInTalk
+import androidx.compose.material.icons.filled.RingVolume
 import hu.zsphone.dialer.ui.LocalDepth
 import hu.zsphone.dialer.ui.raisedField
 import androidx.activity.compose.BackHandler
@@ -89,6 +92,9 @@ private enum class Page(val title: String) {
     APPEARANCE("Megjelenés"),
     CONTACTS("Névjegyek és kedvencek"),
     CALLS("Hívások"),
+    CALL_THEMES("Témák"),
+    CALL_SCREEN("Hívásképernyő"),
+    RING_SCREEN("Csörgésképernyő"),
     SHORTCUTS("Gyorsfunkciók az ikonon"),
     ABOUT("Névjegy"),
 }
@@ -176,8 +182,21 @@ fun SettingsScreen(
                             }
                             Divider()
                             NavRow(Icons.Filled.Call, Green, "Hívások",
-                                (if (settings.keypadTone == KeypadTone.OFF) "Néma billentyűk · " else "") + "Névjegykép: ${PHOTO_LABELS[settings.inCallPhoto.ordinal].lowercase()}") {
+                                (if (settings.keypadTone == KeypadTone.OFF) "Néma billentyűk · " else "") + "Fogadás, billentyűzet, hívás vége") {
                                 pageName = Page.CALLS.name
+                            }
+                            Divider()
+                            NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
+                                hu.zsphone.dialer.data.CallThemes.all.firstOrNull { it.id == settings.callStyle.themeId }?.name ?: "Egyéni") {
+                                pageName = Page.CALL_THEMES.name
+                            }
+                            Divider()
+                            NavRow(Icons.Filled.PhoneInTalk, Color(0xFF00A6B4), "Hívásképernyő", "Háttér, profilkép, gombok") {
+                                pageName = Page.CALL_SCREEN.name
+                            }
+                            Divider()
+                            NavRow(Icons.Filled.RingVolume, Color(0xFFEC6EA0), "Csörgésképernyő", "Háttér, profilkép, fogadó gomb, gyors gombok") {
+                                pageName = Page.RING_SCREEN.name
                             }
                             Divider()
                             NavRow(Icons.Filled.TouchApp, Color(0xFF3E91FF), "Gyorsfunkciók az ikonon",
@@ -328,9 +347,6 @@ fun SettingsScreen(
                                 settings.hideAfterCall) { v -> onChange { it.copy(hideAfterCall = v) } }
                         }
                     }
-                    radioSection("Névjegykép a hívásképernyőn", PHOTO_LABELS, settings.inCallPhoto.ordinal) { i ->
-                        onChange { it.copy(inCallPhoto = InCallPhoto.entries[i]) }
-                    }
                     section("Rendszer")
                     item {
                         Group {
@@ -342,6 +358,28 @@ fun SettingsScreen(
                                 okText = "Teljes képernyős értesítés engedélyezve",
                                 badText = "Nincs engedélyezve – koppints ide",
                                 onClick = onOpenFullScreen)
+                        }
+                    }
+                }
+
+                Page.CALL_THEMES -> {
+                    item {
+                        CallThemesContent(settings.callStyle, settings.answerStyle) { st -> onChange { it.copy(callStyle = st) } }
+                    }
+                }
+
+                Page.CALL_SCREEN -> {
+                    item {
+                        CallScreenEditor(settings.callStyle, ring = false, answerStyle = settings.answerStyle) { st ->
+                            onChange { it.copy(callStyle = st) }
+                        }
+                    }
+                }
+
+                Page.RING_SCREEN -> {
+                    item {
+                        CallScreenEditor(settings.callStyle, ring = true, answerStyle = settings.answerStyle) { st ->
+                            onChange { it.copy(callStyle = st) }
                         }
                     }
                 }

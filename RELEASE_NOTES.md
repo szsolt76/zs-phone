@@ -1,3 +1,13 @@
+# FlowPhone 3.0
+
+- **Témák** (Beállítások → Témák): 10 kész téma a hívás- és csörgésképernyőhöz, köztük háttérképesek (Naplemente, Óceán, Erdő, Sarki fény, Városi éj, Bokeh, Liquid Glass). A háttérképeket az app maga tartalmazza.
+- **Hívásképernyő szerkesztése**, élő előnézettel:
+  - háttér: alapértelmezett, elmosott névjegykép, színátmenet, egyszínű, beépített vagy saját kép, homályosítás / átlátszóság / sötétítés csúszkával, színezés;
+  - profilkép: hely (felül, középen, bal felül, fél képernyő, teljes), forma, méret, keret;
+  - gombok: sorrend, elvétel, hozzáadás (Üzenet, Névjegy is), 3 vagy 4 oszlop.
+- **Csörgésképernyő szerkesztése**: saját háttér és profilkép, gyors gombok (Üzenet küldése, Emlékeztető).
+- **Fogadó- és letevőgomb testreszabása**: forma (kör, squircle, lekerekített, széles), méret, színek, ikon/felirat, stílus (tömör, 3D, üveg, körvonal).
+
 # FlowPhone 2.0.1
 
 - **3D az egész felületen**: kerek, lebegő tárcsázó billentyűk, domború hívás/bontás/hívásvezérlő gombok, kiemelt keresőmező és szűrők, névjegy-adatlap és -szerkesztő kártyái, tömör színes, domború műveletgombok.

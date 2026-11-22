@@ -73,6 +73,8 @@ data class AppSettings(
     val depth: Boolean = true,
     /** A kedvencek ikonjainak formája. */
     val iconShape: hu.zsphone.dialer.ui.IconShape = hu.zsphone.dialer.ui.IconShape.CIRCLE,
+    /** A hívás- és a csörgésképernyő testreszabott stílusa (témák, háttér, gombok, profilkép). */
+    val callStyle: CallStyle = CallStyle(),
     val answerStyle: AnswerStyle = AnswerStyle.SWIPE,
 )
 
@@ -113,7 +115,9 @@ object SettingsStore {
             depth = p.getBoolean("depth", true),
             iconShape = p.enum("icon_shape", hu.zsphone.dialer.ui.IconShape.CIRCLE),
             answerStyle = p.enum("answer_style", AnswerStyle.SWIPE),
-        )
+        ).let { st ->
+            st.copy(callStyle = CallStyle.fromJson(p.getString("call_style", null)) ?: CallStyle.fromLegacy(st.inCallPhoto, st.inCallGlass))
+        }
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
@@ -146,6 +150,7 @@ object SettingsStore {
             ?.putBoolean("depth", s.depth)
             ?.putString("icon_shape", s.iconShape.name)
             ?.putString("answer_style", s.answerStyle.name)
+            ?.putString("call_style", s.callStyle.toJson())
             ?.apply()
     }
 

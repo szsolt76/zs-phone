@@ -82,6 +82,17 @@ class InCallActivity : ComponentActivity() {
                         photoStyle = settings.inCallPhoto,
                         glass = settings.inCallGlass,
                         answerStyle = settings.answerStyle,
+                        onQuickMessage = {
+                            val n = ui.number
+                            CallManager.reject()
+                            if (n.isNotBlank()) hu.zsphone.dialer.telecom.CallActions.sendSms(this, n)
+                        },
+                        onQuickReminder = {
+                            val n = ui.number
+                            val who = ui.name
+                            CallManager.reject()
+                            hu.zsphone.dialer.telecom.MissedCalls.reminder(this, n, who)
+                        },
                     )
                 }
             }
@@ -116,6 +127,7 @@ private fun InCallTheme(content: @androidx.compose.runtime.Composable () -> Unit
                 hu.zsphone.dialer.ui.AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
             hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
             hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
+            hu.zsphone.dialer.ui.screens.LocalCallStyle provides settings.callStyle,
             content = content,
         )
     }
