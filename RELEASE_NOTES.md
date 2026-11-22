@@ -1,3 +1,7 @@
+# FlowPhone 3.0.3
+
+- Javítva: a teszthívás alsó gombjai nem csúsznak a navigációs sáv alá; a billentyűzet megnyitásakor is látszik a beviteli sor.
+
 # FlowPhone 3.0.2
 
 - **Teszthívás**: a Témák, a Hívásképernyő és a Csörgésképernyő oldalon „Kipróbálás” – a valódi képernyő teljes méretben, szimulált hívással (fogadás, elutasítás, némítás, hangszóró, tartás, billentyűzet, bontás, gyors gombok). Valódi hívás nem indul.

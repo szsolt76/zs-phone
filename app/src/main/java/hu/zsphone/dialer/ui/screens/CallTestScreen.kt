@@ -101,7 +101,7 @@ fun CallTestScreen(style: CallStyle, answerStyle: AnswerStyle, startRinging: Boo
 
     Dialog(
         onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true),
     ) {
         BackHandler(onBack = onClose)
         Box(Modifier.fillMaxSize().background(Color.Black)) {
