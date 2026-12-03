@@ -46,7 +46,8 @@ import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import hu.zsphone.dialer.ui.SettingsActionRow
 import hu.zsphone.dialer.ui.SettingsColorPicker
 import hu.zsphone.dialer.ui.SettingsDivider
-import hu.zsphone.dialer.ui.SettingsRadioList
+import hu.zsphone.dialer.ui.SettingsChoiceRow
+import hu.zsphone.dialer.ui.SettingsSubLabel
 import hu.zsphone.dialer.ui.SettingsSection
 import hu.zsphone.dialer.ui.SettingsSliderRow
 import hu.zsphone.dialer.ui.SettingsSwitchRow
@@ -292,7 +293,7 @@ fun CallScreenEditor(
 
         // ---------- Háttér ----------
         SettingsSection("Háttér") {
-            SettingsRadioList(BgKind.entries.map { it.label }, look.bg.kind.ordinal) { i ->
+            SettingsChoiceRow("Háttér típusa", BgKind.entries.map { it.label }, look.bg.kind.ordinal) { i ->
                 val k = BgKind.entries[i]
                 if (k == BgKind.CUSTOM && look.bg.customPath == null) pickImage() else setBg(look.bg.copy(kind = k))
             }
@@ -321,8 +322,8 @@ fun CallScreenEditor(
                     SettingsDivider()
                 }
                 SettingsSliderRow("Sötétítés", look.bg.dim, 0, 100, { "$it%" }, "Nincs", "Sötét") { setBg(look.bg.copy(dim = it)) }
-            }
-            SettingsSection("Színezés") {
+                SettingsDivider()
+                SettingsSubLabel("Színezés")
                 SettingsColorPicker(TINTS, look.bg.tint) { setBg(look.bg.copy(tint = it)) }
             }
         }
@@ -348,45 +349,41 @@ fun CallScreenEditor(
             }
         }
 
-        SettingsSection("Profilkép helye") {
-            SettingsRadioList(PhotoPlace.entries.map { it.label }, look.photoPlace.ordinal) { setLook(look.copy(photoPlace = PhotoPlace.entries[it])) }
-        }
-        SettingsSection("Profilkép formája") {
-            SettingsRadioList(IconShape.entries.map { it.label }, look.photoShape.ordinal) { setLook(look.copy(photoShape = IconShape.entries[it])) }
-        }
-        SettingsSection("Profilkép mérete és kerete") {
-            SettingsSliderRow("Méret", look.photoSize, 56, 280, { "$it dp" }, "Kicsi", "Nagy") { setLook(look.copy(photoSize = it)) }
+        if (look.showPhoto) SettingsSection("Profilkép") {
+            SettingsChoiceRow("Helye", PhotoPlace.entries.map { it.label }, look.photoPlace.ordinal) { setLook(look.copy(photoPlace = PhotoPlace.entries[it])) }
             SettingsDivider()
-            SettingsRadioList(PhotoFrame.entries.map { "Keret: " + it.label.lowercase() }, look.photoFrame.ordinal) {
+            SettingsChoiceRow("Formája", IconShape.entries.map { it.label }, look.photoShape.ordinal) { setLook(look.copy(photoShape = IconShape.entries[it])) }
+            SettingsDivider()
+            SettingsChoiceRow("Kerete", PhotoFrame.entries.map { it.label }, look.photoFrame.ordinal) {
                 setLook(look.copy(photoFrame = PhotoFrame.entries[it]))
             }
+            SettingsDivider()
+            SettingsSliderRow("Méret", look.photoSize, 56, 280, { "$it dp" }, "Kicsi", "Nagy") { setLook(look.copy(photoSize = it)) }
         }
 
         // ---------- Fogadó- és letevőgomb (közös a két képernyőn) ----------
         val btnTitle = if (ring) "Fogadó- és elutasító gomb" else "Bontás gomb"
-        SettingsSection("$btnTitle – forma") {
-            SettingsRadioList(ActionShape.entries.map { it.label }, style.actionShape.ordinal) {
+        SettingsSection(btnTitle) {
+            SettingsChoiceRow("Forma", ActionShape.entries.map { it.label }, style.actionShape.ordinal) {
                 onChange(style.copy(actionShape = ActionShape.entries[it], themeId = null))
             }
-        }
-        SettingsSection("$btnTitle – méret és stílus") {
-            SettingsSliderRow("Méret", style.actionSize, 52, 96, { "$it dp" }, "Kicsi", "Nagy") { onChange(style.copy(actionSize = it, themeId = null)) }
             SettingsDivider()
-            SettingsRadioList(ActionLook.entries.map { it.label }, style.actionLook.ordinal) {
+            SettingsChoiceRow("Stílus", ActionLook.entries.map { it.label }, style.actionLook.ordinal) {
                 onChange(style.copy(actionLook = ActionLook.entries[it], themeId = null))
             }
-        }
-        SettingsSection("Ikon és felirat") {
-            SettingsRadioList(ActionLabel.entries.map { it.label }, style.actionLabel.ordinal) {
+            SettingsDivider()
+            SettingsChoiceRow("Ikon és felirat", ActionLabel.entries.map { it.label }, style.actionLabel.ordinal) {
                 onChange(style.copy(actionLabel = ActionLabel.entries[it], themeId = null))
             }
-        }
-        if (ring) {
-            SettingsSection("Fogadás színe") {
+            SettingsDivider()
+            SettingsSliderRow("Méret", style.actionSize, 52, 96, { "$it dp" }, "Kicsi", "Nagy") { onChange(style.copy(actionSize = it, themeId = null)) }
+            if (ring) {
+                SettingsDivider()
+                SettingsSubLabel("Fogadás színe")
                 SettingsColorPicker(ACTION_COLORS, style.answerColor) { onChange(style.copy(answerColor = it, themeId = null)) }
             }
-        }
-        SettingsSection(if (ring) "Elutasítás színe" else "Bontás színe") {
+            SettingsDivider()
+            SettingsSubLabel(if (ring) "Elutasítás színe" else "Bontás színe")
             SettingsColorPicker(ACTION_COLORS, style.endColor) { onChange(style.copy(endColor = it, themeId = null)) }
         }
 
@@ -397,10 +394,9 @@ fun CallScreenEditor(
                 }
             }
         } else {
-            SettingsSection("Oszlopok") {
-                SettingsRadioList(listOf("3 oszlop", "4 oszlop"), if (style.columns == 4) 1 else 0) { onChange(style.copy(columns = 3 + it)) }
-            }
-            SettingsSection("Gombok sorrendje") {
+            SettingsSection("Gombok") {
+                SettingsChoiceRow("Oszlopok", listOf("3 oszlop", "4 oszlop"), if (style.columns == 4) 1 else 0) { onChange(style.copy(columns = 3 + it)) }
+                SettingsDivider()
                 style.buttons.forEachIndexed { i, b ->
                     if (i > 0) SettingsDivider()
                     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -577,17 +573,17 @@ private fun TextSpecEditor(
             SettingsDivider()
             SettingsSliderRow("Méret", spec.size, sizes.first, sizes.last, { "$it sp" }, "Kisebb", "Nagyobb") { onChange(spec.copy(size = it)) }
             SettingsDivider()
-            SettingsRadioList(TextWeight.entries.map { "Betűvastagság: " + it.label.lowercase() }, spec.weight.ordinal) {
+            SettingsChoiceRow("Betűvastagság", TextWeight.entries.map { it.label }, spec.weight.ordinal) {
                 onChange(spec.copy(weight = TextWeight.entries[it]))
             }
             SettingsDivider()
-            SettingsRadioList(TextFont.entries.map { "Betűtípus: " + it.label.lowercase() }, spec.font.ordinal) {
+            SettingsChoiceRow("Betűtípus", TextFont.entries.map { it.label }, spec.font.ordinal) {
                 onChange(spec.copy(font = TextFont.entries[it]))
             }
             SettingsDivider()
             SettingsSwitchRow("Dőlt betű", null, spec.italic) { onChange(spec.copy(italic = it)) }
             SettingsDivider()
-            SettingsRadioList(TextShadow.entries.map { "Árnyék: " + it.label.lowercase() }, spec.shadow.ordinal) {
+            SettingsChoiceRow("Árnyék", TextShadow.entries.map { it.label }, spec.shadow.ordinal) {
                 onChange(spec.copy(shadow = TextShadow.entries[it]))
             }
         }

@@ -292,14 +292,16 @@ fun SettingsScreen(
                             ) { v -> onChange { it.copy(highRefreshRate = v) } }
                         }
                     }
-                    radioSection("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
-                        onChange { it.copy(navStyle = NavStyle.entries[i]) }
-                    }
-                    radioSection("Lapváltási animáció", ANIM_LABELS, settings.tabAnimation.ordinal) { i ->
-                        onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
-                    }
-                    radioSection("Indításkor megnyíló lap", START_LABELS, settings.startScreen.ordinal) { i ->
-                        onChange { it.copy(startScreen = StartScreen.entries[i]) }
+                    choiceGroup("Navigáció") {
+                        choice("Alsó navigáció", NAV_LABELS, settings.navStyle.ordinal) { i ->
+                            onChange { it.copy(navStyle = NavStyle.entries[i]) }
+                        }
+                        choice("Lapváltási animáció", ANIM_LABELS, settings.tabAnimation.ordinal) { i ->
+                            onChange { it.copy(tabAnimation = TabAnimation.entries[i]) }
+                        }
+                        choice("Indításkor megnyíló lap", START_LABELS, settings.startScreen.ordinal) { i ->
+                            onChange { it.copy(startScreen = StartScreen.entries[i]) }
+                        }
                     }
                 }
 
@@ -320,14 +322,16 @@ fun SettingsScreen(
                         }
                     }
                     if (settings.showFavorites) {
-                        radioSection("Nézet", FAV_VIEW_LABELS, settings.favoritesView.ordinal) { i ->
-                            onChange { it.copy(favoritesView = FavoritesView.entries[i]) }
-                        }
-                        radioSection("Ikon formája", hu.zsphone.dialer.ui.IconShape.entries.map { it.label }, settings.iconShape.ordinal) { i ->
-                            onChange { it.copy(iconShape = hu.zsphone.dialer.ui.IconShape.entries[i]) }
-                        }
-                        radioSection("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
-                            onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
+                        choiceGroup() {
+                            choice("Nézet", FAV_VIEW_LABELS, settings.favoritesView.ordinal) { i ->
+                                onChange { it.copy(favoritesView = FavoritesView.entries[i]) }
+                            }
+                            choice("Ikon formája", hu.zsphone.dialer.ui.IconShape.entries.map { it.label }, settings.iconShape.ordinal) { i ->
+                                onChange { it.copy(iconShape = hu.zsphone.dialer.ui.IconShape.entries[i]) }
+                            }
+                            choice("Kedvenc érintésekor", FAV_TAP_LABELS, settings.favoriteTap.ordinal) { i ->
+                                onChange { it.copy(favoriteTap = FavoriteTap.entries[i]) }
+                            }
                         }
                     }
                     val emailLabels = listOf("Mindig kérdezzen") + emailApps.map { it.label }
@@ -338,11 +342,13 @@ fun SettingsScreen(
                 }
 
                 Page.CALLS -> {
-                    radioSection("Hívás fogadása", AnswerStyle.entries.map { it.label }, settings.answerStyle.ordinal) { i ->
-                        onChange { it.copy(answerStyle = AnswerStyle.entries[i]) }
-                    }
-                    radioSection("Billentyűhang a tárcsázón", KEYPAD_TONE_LABELS, settings.keypadTone.ordinal) { i ->
-                        onChange { it.copy(keypadTone = KeypadTone.entries[i]) }
+                    choiceGroup() {
+                        choice("Hívás fogadása", AnswerStyle.entries.map { it.label }, settings.answerStyle.ordinal) { i ->
+                            onChange { it.copy(answerStyle = AnswerStyle.entries[i]) }
+                        }
+                        choice("Billentyűhang a tárcsázón", KEYPAD_TONE_LABELS, settings.keypadTone.ordinal) { i ->
+                            onChange { it.copy(keypadTone = KeypadTone.entries[i]) }
+                        }
                     }
                     item {
                         Group {
@@ -466,17 +472,32 @@ private fun LazyListScope.section(title: String) {
     }
 }
 
-private fun LazyListScope.radioSection(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    section(title)
+private class ChoiceSpec(val title: String, val options: List<String>, val selected: Int, val onSelect: (Int) -> Unit)
+
+/** Több tömör választósor egy kártyán (koppintásra felugró lista). */
+private class ChoiceGroupScope {
+    val rows = mutableListOf<ChoiceSpec>()
+    fun choice(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+        rows += ChoiceSpec(title, options, selected, onSelect)
+    }
+}
+
+private fun LazyListScope.choiceGroup(header: String? = null, build: ChoiceGroupScope.() -> Unit) {
+    val rows = ChoiceGroupScope().apply(build).rows
+    if (header != null) section(header)
     item {
         Group {
-            options.forEachIndexed { i, label ->
+            rows.forEachIndexed { i, c ->
                 if (i > 0) Divider()
-                RadioRow(label, i == selected) { onSelect(i) }
+                hu.zsphone.dialer.ui.SettingsChoiceRow(c.title, c.options, c.selected, c.onSelect)
             }
         }
     }
 }
+
+/** Egyetlen tömör választósor saját kártyán. */
+private fun LazyListScope.radioSection(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) =
+    choiceGroup { choice(title, options, selected, onSelect) }
 
 @Composable
 private fun Group(padding: PaddingValues = PaddingValues(0.dp), content: @Composable () -> Unit) {

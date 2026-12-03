@@ -1,3 +1,8 @@
+# FlowPhone 4.0-alpha3
+
+- **Tömörebb beállítások**: a választólisták (pl. lapváltási animáció, alsó navigáció, kedvencek nézete) már nem nyílnak ki teljes hosszukban – egyetlen sor mutatja a kiválasztott értéket, koppintásra felugró listából lehet választani. Az összetartozó választók egy kártyára kerültek.
+- **Rövidebb hívás- és csörgésképernyő-szerkesztő**: a profilkép (hely, forma, keret, méret) és a gombok (forma, stílus, felirat, méret, színek) beállításai egy-egy kártyán; a szövegstílusoknál a betűvastagság, betűtípus és árnyék is felugró listából választható.
+
 # FlowPhone 4.0-alpha2
 
 - **Animált alsó navigáció**: ha a lapváltási animáció be van kapcsolva, a kijelölés rugósan átcsúszik az új fülre (a lebegő és az üveg sávban a buborék, a szöveges sávban az aláhúzás), a színek átúsznak, és az új ikon kicsit felpattan. Kikapcsolt animációnál azonnal vált.
