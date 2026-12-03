@@ -60,6 +60,18 @@
         </activity>
 
         <!-- Hívás közbeni képernyő (bejövő + aktív hívás) -->
+        <!-- Névjegyenkénti hívásmegjelenés szerkesztője (a FlowContacts is megnyithatja) -->
+        <activity
+            android:name=".ContactCallStyleActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="hu.zsphone.dialer.action.EDIT_CALL_LOOK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".InCallActivity"
             android:exported="false"
