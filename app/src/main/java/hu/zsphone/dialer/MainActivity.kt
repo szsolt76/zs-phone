@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         SettingsStore.init(this)
+        hu.zsphone.dialer.data.ContactCallStyles.init(this)
         hu.zsphone.dialer.data.QuickShortcuts.init(this, MainActivity::class.java)
         handleIntent(intent)
         // Hívás vége → ha be van kapcsolva, az app a háttérbe kerül (nem zárul be)
@@ -395,12 +396,12 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     // a sáv is megkapja a HazeState-et → a mögötte lévő tartalom valóban elmosódik
                     CompositionLocalProvider(LocalHazeState provides hazeState) {
-                        BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+                        BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
                     }
                 }
             }
         }
-        if (!floating) BottomTabs(tab, settings.navStyle, onSelect = { tab = it })
+        if (!floating) BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
     }
 
     // ---- Beállítások: jobbról becsúszó réteg ----
@@ -536,138 +537,8 @@ private fun DefaultDialerBanner(onClick: () -> Unit) {
     }
 }
 
-/** One UI-stílusú alsó fülsáv: szöveg, ikon vagy ikon + szöveg. */
 @Composable
-internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, onSelect: (Int) -> Unit) {
-    if (style == NavStyle.GLASS) {
-        GlassTabs(selected, onSelect); return
-    }
-    if (style == NavStyle.FLOATING) {
-        FloatingTabs(selected, onSelect); return
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(if (style == NavStyle.ICONS_AND_TEXT) 68.dp else 60.dp)
-            .background(MaterialTheme.colorScheme.background),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TABS.forEachIndexed { i, res ->
-            val active = i == selected
-            val color = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant
-            val label = stringResource(res)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable { onSelect(i) }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (style != NavStyle.TEXT) {
-                    val icon: ImageVector = if (active) TAB_ICONS[i].second else TAB_ICONS[i].first
-                    Icon(icon, label, tint = color, modifier = Modifier.size(if (style == NavStyle.ICONS) 28.dp else 24.dp))
-                }
-                if (style != NavStyle.ICONS) {
-                    Text(
-                        label,
-                        fontSize = if (style == NavStyle.TEXT) 15.sp else 12.sp,
-                        fontWeight = if (active) FontWeight.Medium else FontWeight.Light,
-                        color = color,
-                    )
-                }
-                if (style == NavStyle.TEXT) {
-                    Spacer(Modifier.height(4.dp))
-                    Box(
-                        Modifier
-                            .width(if (active) 28.dp else 0.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(MaterialTheme.colorScheme.onBackground)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** One UI 8.5-szerű keskeny, lebegő „pirula” navigáció csak ikonokkal. */
-@Composable
-private fun FloatingTabs(selected: Int, onSelect: (Int) -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 14.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .then(if (hu.zsphone.dialer.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-                .border(0.7.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f), CircleShape)
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TABS.forEachIndexed { i, res ->
-                val active = i == selected
-                Box(
-                    Modifier
-                        .size(width = 58.dp, height = 50.dp)
-                        .clip(CircleShape)
-                        .background(if (active) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.16f) else Color.Transparent)
-                        .clickable { onSelect(i) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (active) TAB_ICONS[i].second else TAB_ICONS[i].first,
-                        stringResource(res),
-                        tint = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Üveg (Liquid Glass) lebegő navigáció: elmosott háttér, ikon + felirat, kiválasztott elem üvegbuborékban. */
-@Composable
-private fun GlassTabs(selected: Int, onSelect: (Int) -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .then(if (hu.zsphone.dialer.ui.LocalDepth.current) Modifier.depthShadow(30.dp, blur = 18.dp, offsetY = 8.dp, inset = 8.dp) else Modifier)
-                .glass(CircleShape)
-                .padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TABS.forEachIndexed { i, res ->
-                val active = i == selected
-                val label = stringResource(res)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .height(58.dp)
-                        .then(if (active) Modifier.glass(CircleShape, blur = false, strength = 1.4f) else Modifier.clip(CircleShape))
-                        .clickable { onSelect(i) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    val color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
-                    Icon(if (active) TAB_ICONS[i].second else TAB_ICONS[i].first, label, tint = color, modifier = Modifier.size(24.dp))
-                    Text(label, fontSize = 11.sp, color = color, maxLines = 1)
-                }
-            }
-        }
-    }
+internal fun BottomTabs(selected: Int, style: NavStyle = NavStyle.TEXT, animate: Boolean = true, onSelect: (Int) -> Unit) {
+    val tabs = TABS.mapIndexed { i, res -> hu.zsphone.dialer.ui.NavTab(stringResource(res), TAB_ICONS[i].first, TAB_ICONS[i].second) }
+    hu.zsphone.dialer.ui.FlowBottomTabs(tabs, selected, style, animate, onSelect)
 }

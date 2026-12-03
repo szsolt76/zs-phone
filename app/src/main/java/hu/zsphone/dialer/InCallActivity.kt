@@ -74,6 +74,7 @@ class InCallActivity : ComponentActivity() {
         sensorManager = getSystemService(SensorManager::class.java)
 
         SettingsStore.init(this)
+        hu.zsphone.dialer.data.ContactCallStyles.init(this)
         applyRefreshRate(SettingsStore.state.value.highRefreshRate)
         setContent {
             InCallTheme {
@@ -98,9 +99,22 @@ class InCallActivity : ComponentActivity() {
                 LaunchedEffect(shouldDim) { setProximity(shouldDim) }
 
                 val ui = current ?: last
+                // névjegyenkénti egyedi csörgés-/hívásképernyő (ha van), különben a közös stílus
+                val callerNumber = ui?.number.orEmpty()
+                val callerId by androidx.compose.runtime.produceState<Long?>(null, callerNumber) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        hu.zsphone.dialer.data.ContactEditor.findContactId(this@InCallActivity, callerNumber)
+                    }
+                }
+                val ownStyles by hu.zsphone.dialer.data.ContactCallStyles.state.collectAsStateWithLifecycle()
+                val callStyle = remember(ownStyles, callerId, callerNumber, settings.callStyle) {
+                    hu.zsphone.dialer.data.ContactCallStyles.forCall(callerId, callerNumber) ?: settings.callStyle
+                }
                 val blocked = settings.touchGuard && guarding && !ended
                 Box(Modifier.fillMaxSize()) {
-                if (ui != null) {
+                if (ui != null) androidx.compose.runtime.CompositionLocalProvider(
+                    hu.zsphone.dialer.ui.screens.LocalCallStyle provides callStyle,
+                ) {
                     InCallScreen(
                         ui = ui,
                         ended = ended,

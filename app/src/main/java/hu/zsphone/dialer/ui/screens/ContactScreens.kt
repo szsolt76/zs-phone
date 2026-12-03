@@ -1,5 +1,8 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Palette
 import hu.zsphone.dialer.ui.ActionCircle
 import hu.zsphone.dialer.ui.surfaceCard
 import android.content.Intent
@@ -169,6 +172,8 @@ fun ContactDetailScreen(
 ) {
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
+    var callStyleOpen by remember { mutableStateOf(false) }
+    val ownCallStyles by hu.zsphone.dialer.data.ContactCallStyles.state.collectAsState()
     val firstNumber = d.phones.firstOrNull()?.value
     val firstEmail = d.emails.firstOrNull()?.value
 
@@ -258,6 +263,34 @@ fun ContactDetailScreen(
                     }
                 }
             }
+            // --- egyedi csörgés- és hívásképernyő ---
+            if (d.contactId != null) {
+                item { DetailLabel("Hívás megjelenése") }
+                item {
+                    val own = ownCallStyles[d.contactId] != null
+                    Card {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { callStyleOpen = true }
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Csörgés- és hívásképernyő", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    if (own) "Egyedi megjelenés" else "Közös megjelenés",
+                                    fontSize = 13.sp,
+                                    color = if (own) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
             // --- e-mailek ---
             if (d.emails.isNotEmpty()) {
                 item { DetailLabel("E-mail") }
@@ -334,6 +367,15 @@ fun ContactDetailScreen(
         }
     }
 
+    if (callStyleOpen && d.contactId != null) {
+        ContactCallStyleDialog(
+            contactId = d.contactId,
+            name = d.title,
+            phones = d.phones.map { it.value },
+            photoUri = d.photoUri,
+            onClose = { callStyleOpen = false },
+        )
+    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },

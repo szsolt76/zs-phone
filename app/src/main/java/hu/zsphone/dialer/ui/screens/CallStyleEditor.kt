@@ -104,15 +104,22 @@ import java.io.File
 // Előnézet
 // ======================================================================
 
+/** Az előnézetben megjelenő hívó (névjegyenkénti szerkesztésnél a valódi névjegy). */
+data class PreviewCaller(val name: String, val number: String, val photoUri: String?)
+val LocalPreviewCaller = androidx.compose.runtime.staticCompositionLocalOf<PreviewCaller?> { null }
+
 /** A valódi hívás-/csörgésképernyő kicsinyítve, minta-adatokkal. */
 @Composable
 fun CallPreview(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val photo by produceState<String?>(null) { value = withContext(Dispatchers.IO) { samplePhoto(context) } }
+    val caller = LocalPreviewCaller.current
+    val photo by produceState<String?>(caller?.photoUri, caller) {
+        value = caller?.photoUri ?: withContext(Dispatchers.IO) { samplePhoto(context) }
+    }
     val fake = CallUi(
         state = if (ring) Call.STATE_RINGING else Call.STATE_ACTIVE,
-        number = "+36 30 123 4567",
-        name = "Minta Péter",
+        number = caller?.number ?: "+36 30 123 4567",
+        name = caller?.name ?: "Minta Péter",
         connectTimeMillis = System.currentTimeMillis() - 83_000,
         canHold = true,
         callCount = 1,
@@ -257,7 +264,13 @@ private val TINTS = listOf(
 )
 
 @Composable
-fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, onChange: (CallStyle) -> Unit) {
+fun CallScreenEditor(
+    style: CallStyle,
+    ring: Boolean,
+    answerStyle: AnswerStyle,
+    imageTag: String? = null,
+    onChange: (CallStyle) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val look = if (ring) style.ring else style.call
@@ -266,7 +279,7 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            val path = withContext(Dispatchers.IO) { copyBackground(context, uri, if (ring) "ring" else "call") }
+            val path = withContext(Dispatchers.IO) { copyBackground(context, uri, (imageTag?.let { "${it}_" } ?: "") + if (ring) "ring" else "call") }
             if (path != null) setBg(look.bg.copy(kind = BgKind.CUSTOM, customPath = path))
         }
     }

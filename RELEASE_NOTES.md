@@ -1,3 +1,8 @@
+# FlowPhone 4.0-alpha2
+
+- **Animált alsó navigáció**: ha a lapváltási animáció be van kapcsolva, a kijelölés rugósan átcsúszik az új fülre (a lebegő és az üveg sávban a buborék, a szöveges sávban az aláhúzás), a színek átúsznak, és az új ikon kicsit felpattan. Kikapcsolt animációnál azonnal vált.
+- **Névjegyenkénti csörgés- és hívásképernyő**: a névjegy adatlapján (Hívás megjelenése → Csörgés- és hívásképernyő) bármelyik személynek saját téma, háttér, gombok, profilkép és szövegstílus állítható be. Bejövő és kimenő hívásnál is érvényes; ahol nincs beállítva, a közös megjelenés marad.
+
 # FlowPhone 4.0-alpha1
 
 - **Új alapértelmezett ikon: Flow hullám**, és **választható app-ikon** (Beállítások → Megjelenés → App ikon): Flow hullám, Klasszikus, Színátmenet, 3D, Üveg, Sötét, Világos, Neon.
