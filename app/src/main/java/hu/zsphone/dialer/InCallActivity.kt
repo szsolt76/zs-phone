@@ -114,7 +114,7 @@ class InCallActivity : ComponentActivity() {
                         onHold = { CallManager.toggleHold() },
                         onDtmf = { CallManager.dtmf(it) },
                         onAddCall = {
-                            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            startActivity(Intent(this@InCallActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         },
                         photoStyle = settings.inCallPhoto,
                         glass = settings.inCallGlass,
@@ -122,13 +122,13 @@ class InCallActivity : ComponentActivity() {
                         onQuickMessage = {
                             val n = ui.number
                             CallManager.reject()
-                            if (n.isNotBlank()) hu.zsphone.dialer.telecom.CallActions.sendSms(this, n)
+                            if (n.isNotBlank()) hu.zsphone.dialer.telecom.CallActions.sendSms(this@InCallActivity, n)
                         },
                         onQuickReminder = {
                             val n = ui.number
                             val who = ui.name
                             CallManager.reject()
-                            hu.zsphone.dialer.telecom.MissedCalls.reminder(this, n, who)
+                            hu.zsphone.dialer.telecom.MissedCalls.reminder(this@InCallActivity, n, who)
                         },
                     )
                 }
