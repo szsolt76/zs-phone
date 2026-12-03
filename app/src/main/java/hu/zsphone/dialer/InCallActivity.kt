@@ -1,5 +1,21 @@
 package hu.zsphone.dialer
 
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -28,6 +44,21 @@ class InCallActivity : ComponentActivity() {
 
     private var proximity: PowerManager.WakeLock? = null
 
+    // Vétlen érintés elleni védelem: a közelségérzékelő „közel” jelzésénél (zseb, fül) és utána
+    // még egy rövid ideig minden érintést elnyelünk – így zsebben nem fogad/bont véletlenül.
+    private var guarding by mutableStateOf(false)
+    private var releaseJob: Job? = null
+    private var sensorManager: SensorManager? = null
+    private val proximityListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val near = e.values[0] < minOf(5f, e.sensor.maximumRange)
+            releaseJob?.cancel()
+            if (near) guarding = true
+            else releaseJob = lifecycleScope.launch { delay(GUARD_RELEASE_MS); guarding = false }
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -39,6 +70,8 @@ class InCallActivity : ComponentActivity() {
         if (pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
             proximity = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "zsphone:proximity")
         }
+
+        sensorManager = getSystemService(SensorManager::class.java)
 
         SettingsStore.init(this)
         applyRefreshRate(SettingsStore.state.value.highRefreshRate)
@@ -58,11 +91,15 @@ class InCallActivity : ComponentActivity() {
                     }
                 }
 
-                // Közelségérzékelő: fülhöz tartva kikapcsol a kijelző (nem hangszórós hívásnál)
-                val shouldDim = current?.state == Call.STATE_ACTIVE && audio?.route == CallAudioState.ROUTE_EARPIECE
+                // Közelségérzékelő: fülhöz tartva kikapcsol a kijelző (nem hangszórós hívásnál, tárcsázás közben is)
+                val st = current?.state
+                val shouldDim = (st == Call.STATE_ACTIVE || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING) &&
+                    audio?.route == CallAudioState.ROUTE_EARPIECE
                 LaunchedEffect(shouldDim) { setProximity(shouldDim) }
 
                 val ui = current ?: last
+                val blocked = settings.touchGuard && guarding && !ended
+                Box(Modifier.fillMaxSize()) {
                 if (ui != null) {
                     InCallScreen(
                         ui = ui,
@@ -95,6 +132,8 @@ class InCallActivity : ComponentActivity() {
                         },
                     )
                 }
+                if (blocked) TouchGuardOverlay()
+                }
             }
         }
     }
@@ -105,15 +144,48 @@ class InCallActivity : ComponentActivity() {
         if (!on && wl.isHeld) wl.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
     }
 
+    override fun onResume() {
+        super.onResume()
+        sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
+            sensorManager?.registerListener(proximityListener, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
+    }
+
+    override fun onPause() {
+        sensorManager?.unregisterListener(proximityListener)
+        guarding = false
+        super.onPause()
+    }
+
     override fun onDestroy() {
         setProximity(false)
         super.onDestroy()
     }
 
     companion object {
+        private const val GUARD_RELEASE_MS = 700L
+
         fun intent(ctx: Context): Intent =
             Intent(ctx, InCallActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+    }
+}
+
+/** Érintészár-réteg: minden érintést elnyel, amíg a telefon zsebben vagy fülnél van. */
+@androidx.compose.runtime.Composable
+private fun TouchGuardOverlay() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.92f))
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("Érintés letiltva – a telefon zsebben vagy fülnél van", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
     }
 }
 

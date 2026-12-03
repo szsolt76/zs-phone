@@ -38,6 +38,14 @@ import hu.zsphone.dialer.data.ActionShape
 import hu.zsphone.dialer.data.CallStyle
 import hu.zsphone.dialer.data.PhotoFrame
 import hu.zsphone.dialer.data.ScreenLook
+import hu.zsphone.dialer.data.TextFont
+import hu.zsphone.dialer.data.TextShadow
+import hu.zsphone.dialer.data.TextSpec
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import hu.zsphone.dialer.ui.Avatar
 import hu.zsphone.dialer.ui.IconShape
 import hu.zsphone.dialer.ui.LocalDepth
@@ -139,4 +147,30 @@ fun openContactForNumber(context: Context, number: String) {
         }
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+}
+
+
+/** Szövegmező stílusa a hívás-/csörgésképernyőn: szín, méret (szorzóval), vastagság, betűtípus, dőlt, árnyék. */
+fun TextSpec.textStyle(defaultColor: Color, scale: Float = 1f): TextStyle {
+    val c = if (color == 0L) defaultColor else Color(color)
+    val sz = (size * scale).sp
+    return TextStyle(
+        color = c,
+        fontSize = sz,
+        lineHeight = sz * 1.15f,
+        fontWeight = FontWeight(weight.w),
+        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+        fontFamily = when (font) {
+            TextFont.SANS -> FontFamily.Default
+            TextFont.SERIF -> FontFamily.Serif
+            TextFont.MONO -> FontFamily.Monospace
+            TextFont.CURSIVE -> FontFamily.Cursive
+        },
+        shadow = when (shadow) {
+            TextShadow.NONE -> null
+            TextShadow.SOFT -> Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 3f), 10f)
+            TextShadow.STRONG -> Shadow(Color.Black.copy(alpha = 0.9f), Offset(0f, 3f), 4f)
+            TextShadow.GLOW -> Shadow(c.copy(alpha = 0.9f), Offset.Zero, 22f)
+        },
+    )
 }

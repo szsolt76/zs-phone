@@ -36,17 +36,63 @@ enum class ActionLabel(val label: String) { ICON("Kagyló"), ICON_TEXT("Kagyló 
 
 enum class ActionLook(val label: String) { SOLID("Tömör"), DEPTH("3D"), GLASS("Üveg"), OUTLINE("Körvonal") }
 
-/** Egy képernyő (hívás vagy csörgés) megjelenése: háttér és profilkép. */
+enum class TextWeight(val label: String, val w: Int) {
+    THIN("Vékony", 200), LIGHT("Könnyed", 300), NORMAL("Normál", 400), MEDIUM("Közepes", 500), BOLD("Félkövér", 700),
+}
+
+enum class TextFont(val label: String) { SANS("Alap (talpatlan)"), SERIF("Talpas"), MONO("Írógép"), CURSIVE("Kézírásos") }
+
+enum class TextShadow(val label: String) { NONE("Nincs"), SOFT("Lágy"), STRONG("Erős"), GLOW("Ragyogás") }
+
+/** Egy szövegmező (név, szám, állapot) megjelenése. [color] 0 = alapértelmezett (fehér). */
+data class TextSpec(
+    val color: Long = 0,
+    val size: Int = 16,
+    val weight: TextWeight = TextWeight.NORMAL,
+    val font: TextFont = TextFont.SANS,
+    val italic: Boolean = false,
+    val shadow: TextShadow = TextShadow.NONE,
+) {
+    fun toJson(): JSONObject = JSONObject().put("color", color).put("size", size).put("weight", weight.name)
+        .put("font", font.name).put("italic", italic).put("shadow", shadow.name)
+
+    companion object {
+        fun fromJson(o: JSONObject?, def: TextSpec): TextSpec {
+            if (o == null) return def
+            return TextSpec(
+                color = o.optLong("color", def.color),
+                size = o.optInt("size", def.size).coerceIn(10, 56),
+                weight = enumOr(o.optString("weight"), def.weight),
+                font = enumOr(o.optString("font"), def.font),
+                italic = o.optBoolean("italic", def.italic),
+                shadow = enumOr(o.optString("shadow"), def.shadow),
+            )
+        }
+        val NAME = TextSpec(size = 34, weight = TextWeight.LIGHT)
+        val NUMBER = TextSpec(size = 16)
+        val STATUS = TextSpec(size = 16)
+    }
+}
+
+/** Egy képernyő (hívás vagy csörgés) megjelenése: háttér, profilkép, megjelenő mezők és szövegstílusok. */
 data class ScreenLook(
     val bg: BgSpec = BgSpec(),
     val photoPlace: PhotoPlace = PhotoPlace.CENTER,
     val photoShape: IconShape = IconShape.CIRCLE,
     val photoSize: Int = 120,
     val photoFrame: PhotoFrame = PhotoFrame.NONE,
+    val showStatus: Boolean = true,
+    val showNumber: Boolean = true,
+    val showPhoto: Boolean = true,
+    val nameStyle: TextSpec = TextSpec.NAME,
+    val numberStyle: TextSpec = TextSpec.NUMBER,
+    val statusStyle: TextSpec = TextSpec.STATUS,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("bg", bg.toJson()).put("place", photoPlace.name).put("shape", photoShape.name)
         .put("size", photoSize).put("frame", photoFrame.name)
+        .put("showStatus", showStatus).put("showNumber", showNumber).put("showPhoto", showPhoto)
+        .put("nameStyle", nameStyle.toJson()).put("numberStyle", numberStyle.toJson()).put("statusStyle", statusStyle.toJson())
 
     companion object {
         fun fromJson(o: JSONObject?): ScreenLook {
@@ -57,6 +103,12 @@ data class ScreenLook(
                 photoShape = enumOr(o.optString("shape"), IconShape.CIRCLE),
                 photoSize = o.optInt("size", 120).coerceIn(56, 280),
                 photoFrame = enumOr(o.optString("frame"), PhotoFrame.NONE),
+                showStatus = o.optBoolean("showStatus", true),
+                showNumber = o.optBoolean("showNumber", true),
+                showPhoto = o.optBoolean("showPhoto", true),
+                nameStyle = TextSpec.fromJson(o.optJSONObject("nameStyle"), TextSpec.NAME),
+                numberStyle = TextSpec.fromJson(o.optJSONObject("numberStyle"), TextSpec.NUMBER),
+                statusStyle = TextSpec.fromJson(o.optJSONObject("statusStyle"), TextSpec.STATUS),
             )
         }
     }

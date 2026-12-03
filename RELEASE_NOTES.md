@@ -1,3 +1,13 @@
+# FlowPhone 4.0-alpha1
+
+- **Új alapértelmezett ikon: Flow hullám**, és **választható app-ikon** (Beállítások → Megjelenés → App ikon): Flow hullám, Klasszikus, Színátmenet, 3D, Üveg, Sötét, Világos, Neon.
+- **3D keresőmező**: 3D módban önálló, domború mező.
+- **Animált keresési találatok**: gépeléskor a találatok beúsznak, eltűnnek és átrendeződnek.
+- **Gyorshívó**: a lenyíló panelt a lista automatikusan a képernyőre görgeti.
+- **Megjelenő információk** a hívás- és csörgésképernyőn: profilkép, állapot/hívásidő, telefonszám ki-be kapcsolható.
+- **Szövegstílusok**: a név, a telefonszám és az állapot színe, mérete, betűvastagsága, betűtípusa, dőlt betű és árnyéka (lágy, erős, ragyogás) – élő mintával.
+- **Vétlen érintés elleni védelem** (Beállítások → Hívások → Védelem): zsebben vagy fülnél a közelségérzékelő alapján letiltja az érintést a hívás- és csörgésképernyőn; a kijelző tárcsázás közben is kikapcsol fülnél.
+
 # FlowPhone 3.0.5
 
 - A „Kipróbálás” (teszthívás) eltávolítva a beállításokból.

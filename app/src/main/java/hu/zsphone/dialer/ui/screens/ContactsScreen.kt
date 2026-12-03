@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.searchField3d
+import hu.zsphone.dialer.ui.searchContainer
 import hu.zsphone.dialer.ui.raised
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -154,12 +156,12 @@ fun ContactsScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     shape = OneUi.CardShape,
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedContainerColor = searchContainer(MaterialTheme.colorScheme.surface),
+                        unfocusedContainerColor = searchContainer(MaterialTheme.colorScheme.surface),
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                     ),
-                    modifier = Modifier.weight(1f).raised(26.dp, blur = 12.dp),
+                    modifier = Modifier.weight(1f).searchField3d(),
                 )
                 IconButton(onClick = { contactNav.openEditor(null, null) }) {
                     Icon(Icons.Outlined.Add, "Új névjegy", tint = MaterialTheme.colorScheme.onBackground)
@@ -205,9 +207,9 @@ fun ContactsScreen(
 
         // ---- Összes névjegy ----
         groups.forEach { (letter, list) ->
-            item(key = "h_$letter") { SectionLabel(letter) }
+            item(key = "h_$letter") { Box(Modifier.animateItem()) { SectionLabel(letter) } }
             itemsIndexed(list, key = { _, c -> c.id }) { i, c ->
-                Column(Modifier.groupedCard(i, list.size)) {
+                Column(Modifier.animateItem().groupedCard(i, list.size)) {
                     SwipeActions(
                         enabled = swipeEnabled,
                         onCall = { CallActions.placeCall(context, c.numbers.first()) },

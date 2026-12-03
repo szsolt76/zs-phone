@@ -63,6 +63,8 @@ data class AppSettings(
     val keypadHaptic: Boolean = true,
     /** Hívás végén az app a háttérbe kerül (nem zárul be). */
     val hideAfterCall: Boolean = false,
+    /** Vétlen érintés elleni védelem: zsebben / fülnél le van tiltva az érintés a hívásképernyőn. */
+    val touchGuard: Boolean = true,
     /** Üveg (Liquid Glass) gombok a tárcsázón. */
     val glassButtons: Boolean = false,
     /** Üveg (Liquid Glass) hívásképernyő. */
@@ -109,6 +111,7 @@ object SettingsStore {
             keypadTone = p.enum("keypad_tone", KeypadTone.SYSTEM),
             keypadHaptic = p.getBoolean("keypad_haptic", true),
             hideAfterCall = p.getBoolean("hide_after_call", false),
+            touchGuard = p.getBoolean("touch_guard", true),
             glassButtons = p.getBoolean("glass_buttons", false),
             inCallGlass = p.getBoolean("incall_glass", false),
             glassBlur = p.getInt("glass_blur", 60),
@@ -144,6 +147,7 @@ object SettingsStore {
             ?.putString("keypad_tone", s.keypadTone.name)
             ?.putBoolean("keypad_haptic", s.keypadHaptic)
             ?.putBoolean("hide_after_call", s.hideAfterCall)
+            ?.putBoolean("touch_guard", s.touchGuard)
             ?.putBoolean("glass_buttons", s.glassButtons)
             ?.putBoolean("incall_glass", s.inCallGlass)
             ?.putInt("glass_blur", s.glassBlur)

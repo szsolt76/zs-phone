@@ -253,6 +253,16 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    section("App ikon")
+                    item {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        Group {
+                            hu.zsphone.dialer.ui.AppIconPicker {
+                                // az ikoncsere után a gyorsfunkciókat újra közzé kell tenni az új ikonhoz
+                                Thread { hu.zsphone.dialer.data.QuickShortcuts.publish(ctx.applicationContext) }.start()
+                            }
+                        }
+                    }
                     section("Térhatás")
                     item {
                         Group {
@@ -338,6 +348,14 @@ fun SettingsScreen(
                         Group {
                             SwitchRow("Rezgés érintéskor", "Rövid rezgés a billentyűk megnyomásakor",
                                 settings.keypadHaptic) { v -> onChange { it.copy(keypadHaptic = v) } }
+                        }
+                    }
+                    section("Védelem")
+                    item {
+                        Group {
+                            SwitchRow("Vétlen érintés elleni védelem",
+                                "Zsebben vagy fülnél letiltja az érintést a hívás- és csörgésképernyőn, így nem fogad vagy bont véletlenül",
+                                settings.touchGuard) { v -> onChange { it.copy(touchGuard = v) } }
                         }
                     }
                     section("Hívás vége")

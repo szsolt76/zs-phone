@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.searchField3d
+import hu.zsphone.dialer.ui.searchContainer
 import hu.zsphone.dialer.ui.convexIfDepth
 import hu.zsphone.dialer.ui.raised
 import hu.zsphone.dialer.ui.ActionCircle
@@ -158,12 +160,12 @@ fun RecentsScreen(
                 singleLine = true,
                 shape = OneUi.CardShape,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedContainerColor = searchContainer(MaterialTheme.colorScheme.surface),
+                    unfocusedContainerColor = searchContainer(MaterialTheme.colorScheme.surface),
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                 ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).raised(26.dp, blur = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).searchField3d(),
             )
         }
         item {
@@ -197,9 +199,9 @@ fun RecentsScreen(
             }
         }
         groups.forEach { (label, list) ->
-            item(key = "h_$label") { SectionLabel(label) }
+            item(key = "h_$label") { Box(Modifier.animateItem()) { SectionLabel(label) } }
             itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
-                Column(Modifier.groupedCard(i, list.size)) {
+                Column(Modifier.animateItem().groupedCard(i, list.size)) {
                     SwipeActions(
                         enabled = swipeEnabled && e.number.isNotBlank(),
                         onCall = { CallActions.placeCall(context, e.number) },

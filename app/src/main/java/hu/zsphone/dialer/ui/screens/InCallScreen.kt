@@ -150,8 +150,8 @@ private fun InCallContent(
     // fél/teljes képernyős kép csak akkor, ha van névjegykép; különben középre kerül
     val place = if ((look.photoPlace == PhotoPlace.HALF || look.photoPlace == PhotoPlace.FULL) && ui.photoUri == null)
         PhotoPlace.CENTER else look.photoPlace
-    val fullPhoto = place == PhotoPlace.FULL
-    val halfPhoto = place == PhotoPlace.HALF
+    val fullPhoto = place == PhotoPlace.FULL && look.showPhoto
+    val halfPhoto = place == PhotoPlace.HALF && look.showPhoto
     var showKeypad by remember { mutableStateOf(false) }
     var dtmfDigits by remember { mutableStateOf("") }
 
@@ -257,42 +257,44 @@ private fun InCallContent(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!keypadOpen) {
+                    if (!keypadOpen && look.showPhoto) {
                         CallPhoto(ui.name, photoKey, ui.photoUri, look, maxSize = 120.dp)
                         Spacer(Modifier.width(18.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp)
+                        if (look.showStatus) Text(status, style = look.statusStyle.textStyle(Color.White.copy(alpha = 0.75f), 0.94f))
                         Text(
-                            title, color = Color.White, fontSize = if (title.length <= 14) 28.sp else 22.sp,
-                            fontWeight = FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            title, style = look.nameStyle.textStyle(Color.White, if (title.length <= 14) 0.82f else 0.65f),
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
-                        if (ui.name != null) Text(ui.number, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                        if (ui.name != null && look.showNumber) Text(ui.number, style = look.numberStyle.textStyle(Color.White.copy(alpha = 0.7f), 0.88f))
                     }
                 }
             } else {
-                if (place == PhotoPlace.TOP && !keypadOpen) {
+                if (place == PhotoPlace.TOP && !keypadOpen && look.showPhoto) {
                     CallPhoto(ui.name, photoKey, ui.photoUri, look, maxSize = 180.dp)
                     Spacer(Modifier.height(16.dp))
                 }
-                Text(status, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
-                Spacer(Modifier.height(12.dp))
-                // Vékony betű, hosszú névnél kisebb méret, hogy lehetőleg egy sorban maradjon
-                val titleSize = when {
-                    title.length <= 14 -> 34.sp
-                    title.length <= 20 -> 28.sp
-                    else -> 24.sp
+                if (look.showStatus) {
+                    Text(status, style = look.statusStyle.textStyle(Color.White.copy(alpha = 0.75f)))
+                    Spacer(Modifier.height(12.dp))
+                }
+                // hosszú névnél kisebb méret, hogy lehetőleg egy sorban maradjon (a beállított mérethez képest)
+                val titleScale = when {
+                    title.length <= 14 -> 1f
+                    title.length <= 20 -> 0.82f
+                    else -> 0.7f
                 }
                 Text(
                     title,
-                    color = Color.White, fontSize = titleSize, fontWeight = FontWeight.Light,
-                    lineHeight = titleSize * 1.1f, textAlign = TextAlign.Center,
+                    style = look.nameStyle.textStyle(Color.White, titleScale),
+                    textAlign = TextAlign.Center,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
-                if (ui.name != null) {
+                if (ui.name != null && look.showNumber) {
                     Spacer(Modifier.height(4.dp))
-                    Text(ui.number, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+                    Text(ui.number, style = look.numberStyle.textStyle(Color.White.copy(alpha = 0.7f)))
                 }
             }
 
@@ -325,7 +327,7 @@ private fun InCallContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     val fit = minOf(maxWidth * 0.72f, maxHeight)
-                    if (place == PhotoPlace.CENTER) CallPhoto(ui.name, key, ui.photoUri, look, maxSize = fit)
+                    if (place == PhotoPlace.CENTER && look.showPhoto) CallPhoto(ui.name, key, ui.photoUri, look, maxSize = fit)
                 }
 
                 // Csörgéskor gyors gombok: üzenet küldése / visszahívási emlékeztető (mindkettő elutasítja a hívást)

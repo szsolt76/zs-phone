@@ -1,5 +1,14 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import hu.zsphone.dialer.data.TextFont
+import hu.zsphone.dialer.data.TextShadow
+import hu.zsphone.dialer.data.TextSpec
+import hu.zsphone.dialer.data.TextWeight
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -54,9 +63,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -309,6 +315,26 @@ fun CallScreenEditor(style: CallStyle, ring: Boolean, answerStyle: AnswerStyle, 
         }
 
         // ---------- Profilkép ----------
+        // ---------- Megjelenő információk és szövegstílusok ----------
+        SettingsSection("Megjelenő információk") {
+            SettingsSwitchRow("Profilkép", null, look.showPhoto) { setLook(look.copy(showPhoto = it)) }
+            SettingsDivider()
+            SettingsSwitchRow(if (ring) "Állapot („Bejövő hívás”)" else "Állapot és hívásidő", null, look.showStatus) { setLook(look.copy(showStatus = it)) }
+            SettingsDivider()
+            SettingsSwitchRow("Telefonszám", "Ha a hívó a névjegyek között van", look.showNumber) { setLook(look.copy(showNumber = it)) }
+        }
+        TextSpecEditor("Név szövege", look.nameStyle, 18..52, "Minta Péter", Color.White) { setLook(look.copy(nameStyle = it)) }
+        if (look.showNumber) {
+            TextSpecEditor("Telefonszám szövege", look.numberStyle, 10..30, "+36 30 123 4567", Color.White.copy(alpha = 0.7f)) {
+                setLook(look.copy(numberStyle = it))
+            }
+        }
+        if (look.showStatus) {
+            TextSpecEditor("Állapot szövege", look.statusStyle, 10..30, if (ring) "Bejövő hívás" else "01:23", Color.White.copy(alpha = 0.75f)) {
+                setLook(look.copy(statusStyle = it))
+            }
+        }
+
         SettingsSection("Profilkép helye") {
             SettingsRadioList(PhotoPlace.entries.map { it.label }, look.photoPlace.ordinal) { setLook(look.copy(photoPlace = PhotoPlace.entries[it])) }
         }
@@ -493,4 +519,65 @@ private fun copyBackground(context: Context, uri: Uri, tag: String): String? = r
     bmp.recycle()
     f.absolutePath
 }.getOrNull()
+
+private val TEXT_COLORS = listOf(
+    0L to "Alap", 0xFFFFFFFF to "Fehér", 0xFFFFD54F to "Arany", 0xFF8EC5FF to "Égkék",
+    0xFF7EE0A6 to "Menta", 0xFFFF9EB5 to "Rózsa", 0xFFFFB074 to "Barack", 0xFFB9A6FF to "Levendula",
+)
+
+/** Egy szövegmező stílusa: élő minta (koppintásra lenyílik), szín, méret, vastagság, betűtípus, dőlt, árnyék. */
+@Composable
+private fun TextSpecEditor(
+    title: String,
+    spec: TextSpec,
+    sizes: IntRange,
+    sample: String,
+    defaultColor: Color,
+    onChange: (TextSpec) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    SettingsSection(title) {
+        Row(
+            Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF22344A), Color(0xFF0E1620))))
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(sample, style = spec.textStyle(defaultColor, scale = minOf(1f, 30f / spec.size)), maxLines = 1)
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                if (open) "Bezárás" else "Szerkesztés",
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        if (open) {
+            SettingsDivider()
+            SettingsColorPicker(TEXT_COLORS, spec.color) { onChange(spec.copy(color = it)) }
+            SettingsDivider()
+            SettingsSliderRow("Méret", spec.size, sizes.first, sizes.last, { "$it sp" }, "Kisebb", "Nagyobb") { onChange(spec.copy(size = it)) }
+            SettingsDivider()
+            SettingsRadioList(TextWeight.entries.map { "Betűvastagság: " + it.label.lowercase() }, spec.weight.ordinal) {
+                onChange(spec.copy(weight = TextWeight.entries[it]))
+            }
+            SettingsDivider()
+            SettingsRadioList(TextFont.entries.map { "Betűtípus: " + it.label.lowercase() }, spec.font.ordinal) {
+                onChange(spec.copy(font = TextFont.entries[it]))
+            }
+            SettingsDivider()
+            SettingsSwitchRow("Dőlt betű", null, spec.italic) { onChange(spec.copy(italic = it)) }
+            SettingsDivider()
+            SettingsRadioList(TextShadow.entries.map { "Árnyék: " + it.label.lowercase() }, spec.shadow.ordinal) {
+                onChange(spec.copy(shadow = TextShadow.entries[it]))
+            }
+        }
+    }
+}
 
