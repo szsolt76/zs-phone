@@ -1,5 +1,6 @@
 # FlowPhone 4.0-alpha4
 
+- **Gyorshívó**: lenyitáskor a lista feljebb görget, a panel gombjai kényelmes távolságra kerülnek a képernyő aljától (lebegő navigációs sáv esetén afölé).
 - **Átlátszó érintésvédelem**: a vétlen érintések elleni réteg már teljesen átlátszó – a hívásképernyő végig látszik, de amíg a telefon zsebben vagy fülnél van, minden érintést elnyel.
 
 # FlowPhone 4.0-alpha3
