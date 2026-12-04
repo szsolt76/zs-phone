@@ -188,19 +188,16 @@ class InCallActivity : ComponentActivity() {
 /** Érintészár-réteg: minden érintést elnyel, amíg a telefon zsebben vagy fülnél van. */
 @androidx.compose.runtime.Composable
 private fun TouchGuardOverlay() {
+    // teljesen átlátszó: a hívásképernyő látszik, de minden érintést elnyel
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.92f))
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) awaitPointerEvent().changes.forEach { it.consume() }
                 }
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("Érintés letiltva – a telefon zsebben vagy fülnél van", color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp)
-    }
+    )
 }
 
 /** Sötét hívásképernyő-téma a kiválasztott színsémával és alapértelmezett névjegyképpel. */
