@@ -83,6 +83,16 @@
             android:theme="@style/Theme.ZsPhone.InCall" />
 
         <!-- A rendszer ezen keresztül adja át a hívásokat az alkalmazásnak -->
+        <!-- Spamszűrés: bejövő hívások ellenőrzése a szabályok szerint -->
+        <service
+            android:name=".telecom.SpamScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".telecom.CallService"
             android:exported="true"

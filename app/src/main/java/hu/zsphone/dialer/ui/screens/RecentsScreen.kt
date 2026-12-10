@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.outlined.Shield
 import hu.zsphone.dialer.ui.searchField3d
 import hu.zsphone.dialer.ui.searchContainer
 import hu.zsphone.dialer.ui.convexIfDepth
@@ -105,6 +107,9 @@ fun RecentsScreen(
     val context = LocalContext.current
     val contactNav = LocalContactNav.current
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    val spamLog by hu.zsphone.dialer.data.SpamLog.state.collectAsState()
+    val spamMarks by hu.zsphone.dialer.data.SpamCore.marked.collectAsState()
+    var spamMenuFor by remember { mutableStateOf<CallLogEntry?>(null) }
     var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var query by rememberSaveable { mutableStateOf("") }
     // A hívásnapló gyorsítótárazott képét/nevét az alapértelmezett tárcsázónak kellene kitöltenie,
@@ -209,6 +214,9 @@ fun RecentsScreen(
                     ) {
                         RecentRow(
                             e,
+                            spamReason = if (e.name != null) null
+                                else hu.zsphone.dialer.data.SpamLog.reasonFor(spamLog, e.number, e.type, e.date)
+                                    ?: if (hu.zsphone.dialer.data.SpamCore.key(e.number).let { it.length >= 6 && it in spamMarks }) "Spamnek jelölve" else null,
                             expanded = expanded == e.id,
                             onClick = { expanded = if (expanded == e.id) null else e.id },
                         )
@@ -217,7 +225,7 @@ fun RecentsScreen(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(start = 64.dp, end = 12.dp, bottom = 12.dp),
+                                .padding(start = 8.dp, end = 8.dp, bottom = 12.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                         ) {
                             ActionChip(Icons.Outlined.Call, "Hívás", OneUi.CallGreen) { CallActions.placeCall(context, e.number) }
@@ -227,6 +235,9 @@ fun RecentsScreen(
                             }
                             if (e.name == null) {
                                 ActionChip(Icons.Outlined.PersonAdd, "Mentés", MaterialTheme.colorScheme.primary) { contactNav.openEditor(null, e.number) }
+                            }
+                            if (e.number.isNotBlank() && e.name == null) {
+                                ActionChip(Icons.Outlined.Shield, "Spam", hu.zsphone.dialer.ui.SpamRed) { spamMenuFor = e }
                             }
                             ActionChip(Icons.Outlined.Delete, "Törlés", MaterialTheme.colorScheme.onSurfaceVariant) {
                                 hu.zsphone.dialer.data.CallLogRepository.delete(context, e.id)
@@ -240,10 +251,31 @@ fun RecentsScreen(
             }
         }
     }
+    spamMenuFor?.let { e ->
+        val marked = hu.zsphone.dialer.data.SpamCore.isMarked(e.number)
+        val blocked = remember(e) { hu.zsphone.dialer.data.SpamCore.isBlocked(context, e.number) }
+        fun toast(t: String) = android.widget.Toast.makeText(context, t, android.widget.Toast.LENGTH_SHORT).show()
+        hu.zsphone.dialer.ui.MenuPopup(
+            title = e.number,
+            items = listOf(
+                if (marked) hu.zsphone.dialer.ui.MenuItem("Nem spam") {
+                    hu.zsphone.dialer.data.SpamCore.setMarked(context, e.number, false); toast("A szám már nem spam")
+                } else hu.zsphone.dialer.ui.MenuItem("Spamnek jelölés", danger = true) {
+                    hu.zsphone.dialer.data.SpamCore.setMarked(context, e.number, true); toast("Spamnek jelölve – a következő hívása szűrve lesz")
+                },
+                if (blocked) hu.zsphone.dialer.ui.MenuItem("Tiltás feloldása") {
+                    if (hu.zsphone.dialer.data.SpamCore.unblock(context, e.number)) toast("Tiltás feloldva")
+                } else hu.zsphone.dialer.ui.MenuItem("Szám tiltása", danger = true) {
+                    toast(if (hu.zsphone.dialer.data.SpamCore.block(context, e.number)) "Szám tiltva (hívás és SMS)" else "A tiltás nem sikerült")
+                },
+            ),
+            onDismiss = { spamMenuFor = null },
+        )
+    }
 }
 
 @Composable
-private fun RecentRow(e: CallLogEntry, expanded: Boolean, onClick: () -> Unit) {
+private fun RecentRow(e: CallLogEntry, spamReason: String?, expanded: Boolean, onClick: () -> Unit) {
     val missed = e.type == CallLog.Calls.MISSED_TYPE || e.type == CallLog.Calls.REJECTED_TYPE
     val (icon, tint) = when (e.type) {
         CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade to OneUi.Outgoing
@@ -258,13 +290,13 @@ private fun RecentRow(e: CallLogEntry, expanded: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(e.name, e.name ?: e.number, photoUri = e.photoUri)
+        if (spamReason != null) hu.zsphone.dialer.ui.SpamAvatar() else Avatar(e.name, e.name ?: e.number, photoUri = e.photoUri)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 e.name ?: e.number.ifEmpty { "Ismeretlen" },
                 fontSize = 17.sp,
-                color = if (missed) OneUi.Missed else MaterialTheme.colorScheme.onSurface,
+                color = if (missed || spamReason != null) OneUi.Missed else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -272,9 +304,9 @@ private fun RecentRow(e: CallLogEntry, expanded: Boolean, onClick: () -> Unit) {
                 Icon(icon, null, tint = tint, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    if (e.name != null) e.number else "",
+                    if (spamReason != null) "Spam – ${spamReason.lowercase()}" else if (e.name != null) e.number else "",
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (spamReason != null) OneUi.Missed else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }

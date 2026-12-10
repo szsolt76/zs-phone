@@ -31,6 +31,13 @@ enum class AvatarStyle { INITIAL, ICON, CUSTOM }
 enum class KeypadTone { SYSTEM, ON, OFF }
 
 /** Bejövő hívás fogadásának módja. */
+/** Mi történjen a spamnek ítélt bejövő hívással. */
+enum class SpamAction(val label: String) {
+    SILENCE("Némítás – csendben csörög, felveheted"),
+    BLOCK("Szűrés – nem csörög, a naplóba kerül"),
+    REJECT("Elutasítás – a hívó foglalt jelzést kap"),
+}
+
 enum class AnswerStyle(val label: String) {
     SWIPE("Elhúzás bármerre (Samsung-stílus)"),
     TAP("Koppintás a gombra"),
@@ -78,6 +85,17 @@ data class AppSettings(
     /** A hívás- és a csörgésképernyő testreszabott stílusa (témák, háttér, gombok, profilkép). */
     val callStyle: CallStyle = CallStyle(),
     val answerStyle: AnswerStyle = AnswerStyle.SWIPE,
+    /** Spamszűrés főkapcsoló. */
+    val spamFilter: Boolean = true,
+    val spamAction: SpamAction = SpamAction.BLOCK,
+    /** Rejtett (szám nélküli) hívások szűrése. */
+    val spamHidden: Boolean = true,
+    /** Csak a névjegyekben szereplők hívhatnak. */
+    val spamContactsOnly: Boolean = false,
+    /** Külföldi (nem +36) számok szűrése. */
+    val spamForeign: Boolean = false,
+    /** Tiltott előtagok (pl. „06 90”, „+44 70”). */
+    val spamPrefixes: List<String> = emptyList(),
 )
 
 /** Egyszerű, SharedPreferences-alapú beállítástároló, StateFlow-val a felület felé. */
@@ -118,6 +136,12 @@ object SettingsStore {
             depth = p.getBoolean("depth", true),
             iconShape = p.enum("icon_shape", hu.zsphone.dialer.ui.IconShape.CIRCLE),
             answerStyle = p.enum("answer_style", AnswerStyle.SWIPE),
+            spamFilter = p.getBoolean("spam_filter", true),
+            spamAction = p.enum("spam_action", SpamAction.BLOCK),
+            spamHidden = p.getBoolean("spam_hidden", true),
+            spamContactsOnly = p.getBoolean("spam_contacts_only", false),
+            spamForeign = p.getBoolean("spam_foreign", false),
+            spamPrefixes = p.getString("spam_prefixes", "").orEmpty().split('\n').filter { it.isNotBlank() },
         ).let { st ->
             st.copy(callStyle = CallStyle.fromJson(p.getString("call_style", null)) ?: CallStyle.fromLegacy(st.inCallPhoto, st.inCallGlass))
         }
@@ -155,6 +179,12 @@ object SettingsStore {
             ?.putString("icon_shape", s.iconShape.name)
             ?.putString("answer_style", s.answerStyle.name)
             ?.putString("call_style", s.callStyle.toJson())
+            ?.putBoolean("spam_filter", s.spamFilter)
+            ?.putString("spam_action", s.spamAction.name)
+            ?.putBoolean("spam_hidden", s.spamHidden)
+            ?.putBoolean("spam_contacts_only", s.spamContactsOnly)
+            ?.putBoolean("spam_foreign", s.spamForeign)
+            ?.putString("spam_prefixes", s.spamPrefixes.joinToString("\n"))
             ?.apply()
     }
 

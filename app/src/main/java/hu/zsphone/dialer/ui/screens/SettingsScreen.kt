@@ -1,5 +1,8 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.RingVolume
@@ -92,6 +95,7 @@ private enum class Page(val title: String) {
     APPEARANCE("Megjelenés"),
     CONTACTS("Névjegyek és kedvencek"),
     CALLS("Hívások"),
+    SPAM("Spam és tiltás"),
     CALL_THEMES("Témák"),
     CALL_SCREEN("Hívásképernyő"),
     RING_SCREEN("Csörgésképernyő"),
@@ -184,6 +188,11 @@ fun SettingsScreen(
                             NavRow(Icons.Filled.Call, Green, "Hívások",
                                 (if (settings.keypadTone == KeypadTone.OFF) "Néma billentyűk · " else "") + "Fogadás, billentyűzet, hívás vége") {
                                 pageName = Page.CALLS.name
+                            }
+                            Divider()
+                            NavRow(Icons.Filled.Shield, Color(0xFFE24040), "Spam és tiltás",
+                                if (!settings.spamFilter) "Kikapcsolva" else SPAM_ACTION_SHORT[settings.spamAction.ordinal]) {
+                                pageName = Page.SPAM.name
                             }
                             Divider()
                             NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
@@ -386,6 +395,44 @@ fun SettingsScreen(
                     }
                 }
 
+                Page.SPAM -> {
+                    item {
+                        Group {
+                            SwitchRow("Spamszűrés", "Gyanús hívások kiszűrése a lenti szabályok szerint",
+                                settings.spamFilter) { v -> onChange { it.copy(spamFilter = v) } }
+                        }
+                    }
+                    if (settings.spamFilter) {
+                        choiceGroup("Spam hívások") {
+                            choice("Mi történjen velük", hu.zsphone.dialer.data.SpamAction.entries.map { it.label }, settings.spamAction.ordinal) { i ->
+                                onChange { it.copy(spamAction = hu.zsphone.dialer.data.SpamAction.entries[i]) }
+                            }
+                        }
+                        item {
+                            Group {
+                                SwitchRow("Rejtett számok", "Szám nélküli hívások szűrése",
+                                    settings.spamHidden) { v -> onChange { it.copy(spamHidden = v) } }
+                                Divider()
+                                SwitchRow("Csak névjegyek hívhatnak", "Minden ismeretlen szám szűrése",
+                                    settings.spamContactsOnly) { v -> onChange { it.copy(spamContactsOnly = v) } }
+                                Divider()
+                                SwitchRow("Külföldi számok", "A +36-tól eltérő előhívójú számok szűrése",
+                                    settings.spamForeign) { v -> onChange { it.copy(spamForeign = v) } }
+                            }
+                        }
+                    }
+                    section("Tiltások")
+                    item { SpamListsGroup(settings, onChange) }
+                    item {
+                        Text(
+                            "A tiltott számokról se hívás, se SMS nem érkezik. A tiltólista közös a FlowMessage-dzsel és a telefon rendszerbeállításaival. " +
+                                "A névjegyeidben szereplők hívásait a szabályok sosem szűrik.",
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+
                 Page.CALL_THEMES -> {
                     item {
                         CallThemesContent(settings.callStyle, settings.answerStyle) { st -> onChange { it.copy(callStyle = st) } }
@@ -552,6 +599,47 @@ private fun AppHeader(versionName: String, isDefault: Boolean, onClick: () -> Un
                 color = if (isDefault) OneUi.CallGreen else Color(0xFFE53935),
             )
         }
+    }
+}
+
+private val SPAM_ACTION_SHORT = listOf("Némítás", "Szűrés a naplóba", "Elutasítás")
+
+/** Tiltott számok (rendszer tiltólista) és tiltott előtagok – szerkesztés felugró listában. */
+@Composable
+private fun SpamListsGroup(settings: AppSettings, onChange: ((AppSettings) -> AppSettings) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var refresh by remember { mutableStateOf(0) }
+    val blocked = remember(refresh) { hu.zsphone.dialer.data.SpamCore.blockedList(context).map { it.number } }
+    var open by remember { mutableStateOf<String?>(null) }
+    Group {
+        NavRow(Icons.Filled.Block, Color(0xFFE24040), "Tiltott számok",
+            if (blocked.isEmpty()) "Nincs tiltott szám" else "${blocked.size} szám") { open = "numbers" }
+        Divider()
+        NavRow(Icons.Filled.Dialpad, Color(0xFFFF7A45), "Tiltott előtagok",
+            if (settings.spamPrefixes.isEmpty()) "Nincs megadva" else settings.spamPrefixes.joinToString(", ")) { open = "prefixes" }
+    }
+    when (open) {
+        "numbers" -> hu.zsphone.dialer.ui.EditableListDialog(
+            title = "Tiltott számok",
+            subtitle = if (hu.zsphone.dialer.data.SpamCore.canBlock(context)) "Ezekről a számokról se hívás, se SMS nem érkezik"
+                else "A tiltáshoz a FlowPhone legyen az alapértelmezett telefonalkalmazás",
+            items = blocked,
+            hint = "Telefonszám",
+            numeric = true,
+            onAdd = { n -> hu.zsphone.dialer.data.SpamCore.block(context, n); refresh++ },
+            onRemove = { n -> hu.zsphone.dialer.data.SpamCore.unblock(context, n); refresh++ },
+            onDismiss = { open = null },
+        )
+        "prefixes" -> hu.zsphone.dialer.ui.EditableListDialog(
+            title = "Tiltott előtagok",
+            subtitle = "Az így kezdődő számok hívása spamnek számít (pl. 06 90, +44 70)",
+            items = settings.spamPrefixes,
+            hint = "Előtag",
+            numeric = true,
+            onAdd = { p -> onChange { st -> if (p in st.spamPrefixes) st else st.copy(spamPrefixes = st.spamPrefixes + p) } },
+            onRemove = { p -> onChange { st -> st.copy(spamPrefixes = st.spamPrefixes - p) } },
+            onDismiss = { open = null },
+        )
     }
 }
 

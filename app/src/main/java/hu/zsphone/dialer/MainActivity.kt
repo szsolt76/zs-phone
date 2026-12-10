@@ -135,6 +135,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         SettingsStore.init(this)
+        hu.zsphone.dialer.data.SpamCore.init(this)
+        hu.zsphone.dialer.data.SpamLog.init(this)
         hu.zsphone.dialer.data.ContactCallStyles.init(this)
         hu.zsphone.dialer.data.QuickShortcuts.init(this, MainActivity::class.java)
         handleIntent(intent)

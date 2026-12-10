@@ -1,3 +1,9 @@
+# FlowPhone 4.0-alpha5
+
+- **Spamszűrés**: Beállítások → Spam és tiltás. A gyanús bejövő hívás választhatóan némítva csörög, szűrve a naplóba kerül (nem csörög), vagy el lesz utasítva. Szabályok: rejtett számok, csak névjegyek hívhatnak, külföldi számok, tiltott előtagok, spamnek jelölt számok. A névjegyekben szereplők hívását a szabályok sosem szűrik.
+- **Tiltott számok**: közös rendszer-tiltólista (a FlowMessage-dzsel együtt) – a tiltott számról se hívás, se SMS nem érkezik.
+- **Előzmények**: a kiszűrt hívások pajzs ikonnal és „Spam – …” felirattal; ismeretlen számnál a lenyíló műveletek között „Spam” gomb (Spamnek jelölés / Nem spam, Szám tiltása / Tiltás feloldása).
+
 # FlowPhone 4.0-alpha4
 
 - **Gyorshívó**: lenyitáskor a lista feljebb görget, a panel gombjai kényelmes távolságra kerülnek a képernyő aljától (lebegő navigációs sáv esetén afölé).
