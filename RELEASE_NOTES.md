@@ -1,5 +1,8 @@
 # FlowPhone 4.0-alpha5
 
+- **Szám megosztása**: a tárcsázón a beírt szám a bal alsó megosztás gombbal elküldhető (üzenet, e-mail, chat…); a névjegy adatlapján minden telefonszám mellett megosztás gomb.
+- **Szám másolása**: hosszú nyomás a tárcsázón beírt számon vagy a névjegy telefonszámán → vágólapra.
+- **Érintésvédelem**: védelem alatt az értesítősáv sem húzható le véletlenül (a rendszersávok el vannak rejtve); a védőréteg sötétítése állítható a teljesen átlátszótól a teljesen feketéig (Beállítások → Hívások → Védelem).
 - **Spamszűrés**: Beállítások → Spam és tiltás. A gyanús bejövő hívás választhatóan némítva csörög, szűrve a naplóba kerül (nem csörög), vagy el lesz utasítva. Szabályok: rejtett számok, csak névjegyek hívhatnak, külföldi számok, tiltott előtagok, spamnek jelölt számok. A névjegyekben szereplők hívását a szabályok sosem szűrik.
 - **Tiltott számok**: közös rendszer-tiltólista (a FlowMessage-dzsel együtt) – a tiltott számról se hívás, se SMS nem érkezik.
 - **Előzmények**: a kiszűrt hívások pajzs ikonnal és „Spam – …” felirattal; ismeretlen számnál a lenyíló műveletek között „Spam” gomb (Spamnek jelölés / Nem spam, Szám tiltása / Tiltás feloldása).

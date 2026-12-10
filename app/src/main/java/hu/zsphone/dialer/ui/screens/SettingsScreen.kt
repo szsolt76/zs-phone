@@ -369,8 +369,16 @@ fun SettingsScreen(
                     item {
                         Group {
                             SwitchRow("Vétlen érintés elleni védelem",
-                                "Zsebben vagy fülnél letiltja az érintést a hívás- és csörgésképernyőn, így nem fogad vagy bont véletlenül",
+                                "Zsebben vagy fülnél letiltja az érintést a hívás- és csörgésképernyőn és az értesítősáv lehúzását, így nem fogad, bont vagy nyit meg semmit véletlenül",
                                 settings.touchGuard) { v -> onChange { it.copy(touchGuard = v) } }
+                            if (settings.touchGuard) {
+                                Divider()
+                                hu.zsphone.dialer.ui.SettingsSliderRow(
+                                    "Védőréteg sötétítése", settings.touchGuardDim, 0, 100,
+                                    { if (it == 0) "Átlátszó" else if (it == 100) "Fekete" else "$it%" },
+                                    "Átlátszó", "Fekete",
+                                ) { v -> onChange { it.copy(touchGuardDim = v) } }
+                            }
                         }
                     }
                     section("Hívás vége")

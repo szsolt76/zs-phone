@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Palette
@@ -162,6 +164,7 @@ fun ContactDetailRoute(
     )
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ContactDetailScreen(
     d: ContactDetails,
@@ -244,13 +247,20 @@ fun ContactDetailScreen(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable { CallActions.placeCall(context, p.value) }
+                                    // koppintás: hívás; hosszú nyomás: a szám a vágólapra
+                                    .combinedClickable(
+                                        onClick = { CallActions.placeCall(context, p.value) },
+                                        onLongClick = { CallActions.copyNumber(context, p.value) },
+                                    )
                                     .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(p.value, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                                     Text(PhoneTypes.label(p.type), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { CallActions.shareNumber(context, p.value, d.title) }) {
+                                    Icon(Icons.Outlined.Share, "Szám megosztása", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 IconButton(onClick = { CallActions.sendSms(context, p.value) }) {
                                     Icon(Icons.AutoMirrored.Outlined.Message, "Üzenet", tint = MaterialTheme.colorScheme.primary)

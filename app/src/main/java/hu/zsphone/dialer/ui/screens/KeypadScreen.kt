@@ -1,5 +1,6 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.material.icons.outlined.Share
 import hu.zsphone.dialer.ui.raised
 import hu.zsphone.dialer.ui.convexIfDepth
 import hu.zsphone.dialer.ui.LocalDepth
@@ -74,6 +75,7 @@ private val TONES = mapOf(
     '9' to ToneGenerator.TONE_DTMF_9, '*' to ToneGenerator.TONE_DTMF_S, '#' to ToneGenerator.TONE_DTMF_P,
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KeypadScreen(
     contacts: List<Contact>,
@@ -125,7 +127,14 @@ fun KeypadScreen(
                 maxLines = 1,
                 overflow = TextOverflow.Clip,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                // hosszú nyomás: a beírt szám a vágólapra
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        enabled = number.isNotEmpty(),
+                        onClick = {},
+                        onLongClick = { CallActions.copyNumber(context, number) },
+                    ),
             )
             Spacer(Modifier.height(10.dp))
             Box(Modifier.height(64.dp), contentAlignment = Alignment.Center) {
@@ -187,7 +196,10 @@ fun KeypadScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.size(64.dp))
+            // megosztás: a beírt (vagy kiválasztott névjegyhez tartozó) szám küldése másoknak
+            ShareButton(visible = number.isNotEmpty()) {
+                CallActions.shareNumber(context, number, matches.firstOrNull()?.takeIf { matchKey(it.second) == matchKey(number) }?.first?.name)
+            }
             Box(
                 Modifier
                     .size(72.dp)
@@ -212,6 +224,25 @@ fun KeypadScreen(
                 visible = number.isNotEmpty(),
                 onClick = { number = number.dropLast(1) },
                 onLongClick = { number = "" },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShareButton(visible: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(64.dp)
+            .clip(CircleShape)
+            .then(if (visible) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (visible) {
+            Icon(
+                Icons.Outlined.Share, "Szám megosztása",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

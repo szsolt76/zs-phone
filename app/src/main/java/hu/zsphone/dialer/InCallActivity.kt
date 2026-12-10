@@ -111,6 +111,8 @@ class InCallActivity : ComponentActivity() {
                     hu.zsphone.dialer.data.ContactCallStyles.forCall(callerId, callerNumber) ?: settings.callStyle
                 }
                 val blocked = settings.touchGuard && guarding && !ended
+                // védelem alatt a rendszersávok rejtve: az értesítősáv véletlen lehúzása sem nyitja meg
+                LaunchedEffect(blocked) { lockSystemBars(blocked) }
                 Box(Modifier.fillMaxSize()) {
                 if (ui != null) androidx.compose.runtime.CompositionLocalProvider(
                     hu.zsphone.dialer.ui.screens.LocalCallStyle provides callStyle,
@@ -146,9 +148,23 @@ class InCallActivity : ComponentActivity() {
                         },
                     )
                 }
-                if (blocked) TouchGuardOverlay()
+                if (blocked) TouchGuardOverlay(settings.touchGuardDim / 100f)
                 }
             }
+        }
+    }
+
+    /**
+     * Érintésvédelem alatt az állapot- és navigációs sáv elrejtése (immerzív mód): így egy véletlen
+     * lehúzás legfeljebb egy pillanatra mutatja a sávot, az értesítési panel nem nyílik le.
+     */
+    private fun lockSystemBars(lock: Boolean) {
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (lock) {
+            c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        } else {
+            c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
     }
 
@@ -187,11 +203,12 @@ class InCallActivity : ComponentActivity() {
 
 /** Érintészár-réteg: minden érintést elnyel, amíg a telefon zsebben vagy fülnél van. */
 @androidx.compose.runtime.Composable
-private fun TouchGuardOverlay() {
-    // teljesen átlátszó: a hívásképernyő látszik, de minden érintést elnyel
+private fun TouchGuardOverlay(dim: Float) {
+    // a beállított sötétítés (0 = teljesen átlátszó … 1 = teljesen fekete); minden érintést elnyel
     Box(
         Modifier
             .fillMaxSize()
+            .background(Color.Black.copy(alpha = dim.coerceIn(0f, 1f)))
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) awaitPointerEvent().changes.forEach { it.consume() }
