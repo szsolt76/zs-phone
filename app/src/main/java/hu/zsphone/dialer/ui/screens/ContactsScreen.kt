@@ -1,5 +1,6 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.themedBackground
 import hu.zsphone.dialer.ui.searchField3d
 import hu.zsphone.dialer.ui.searchContainer
 import hu.zsphone.dialer.ui.raised
@@ -133,7 +134,7 @@ fun ContactsScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .themedBackground(),
         contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Névjegyek", "${contacts.size} névjegy") }

@@ -1,5 +1,7 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.material.icons.filled.Style
+import hu.zsphone.dialer.ui.themedBackground
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Shield
@@ -92,6 +94,7 @@ import hu.zsphone.dialer.ui.theme.OneUi
 
 private enum class Page(val title: String) {
     MAIN("Beállítások"),
+    FLOW_THEMES("Témák"),
     APPEARANCE("Megjelenés"),
     CONTACTS("Névjegyek és kedvencek"),
     CALLS("Hívások"),
@@ -157,6 +160,15 @@ fun SettingsScreen(
                     item {
                         AppHeader(versionName, isDefaultDialer) { pageName = Page.ABOUT.name }
                     }
+                    // közös téma (mindhárom appra)
+                    item {
+                        Group {
+                            NavRow(Icons.Filled.Style, Color(0xFF7E57C2), "Témák",
+                                hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
+                                pageName = Page.FLOW_THEMES.name
+                            }
+                        }
+                    }
                     if (!isDefaultDialer || !fullScreenAllowed) {
                         item {
                             Group {
@@ -219,6 +231,27 @@ fun SettingsScreen(
                             NavRow(Icons.Filled.Info, Gray, "Névjegy", "FlowPhone $versionName") { pageName = Page.ABOUT.name }
                         }
                     }
+                }
+
+                Page.FLOW_THEMES -> {
+                    item {
+                        Text(
+                            "A téma egyszerre változtatja meg a FlowPhone, a FlowContacts és a FlowMessage megjelenését: hátteret, színeket, " +
+                                "a tárcsázó és a hívásképernyő gombjait, az alsó sávot és az üzenetbuborékokat. Az „Egyedi” a saját beállításaidat használja.",
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                        )
+                    }
+                    hu.zsphone.dialer.ui.FlowTheme.entries.chunked(2).forEach { row ->
+                        item {
+                            val ctx = androidx.compose.ui.platform.LocalContext.current
+                            hu.zsphone.dialer.ui.ThemeGridRow(row, hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme)) { t ->
+                                onChange { it.copy(flowTheme = t.name) }
+                                hu.zsphone.dialer.ui.ThemeSync.broadcast(ctx, t)
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(24.dp)) }
                 }
 
                 Page.APPEARANCE -> {
@@ -493,7 +526,7 @@ private fun PageScaffold(title: String, onBack: () -> Unit, content: LazyListSco
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .themedBackground(),
         contentPadding = PaddingValues(bottom = 32.dp + LocalNavOverlay.current),
     ) {
         item {

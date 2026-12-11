@@ -1,3 +1,10 @@
+# FlowPhone 4.0-beta1
+
+- **Közös témák** (Beállítások → Témák): Penge (Motorola RAZR stílus), Titán, Karbon neon, Varrott bőr, Króm, Fémrács, Smaragd, Kék vonal, Éjszakai hegyek, Pasztell, Koi Garden, Amalfi Limone és Pixel (Material You). A téma egyszerre vált a FlowPhone-ban, a FlowContacts-ban és a FlowMessage-ben; az „Egyedi” a saját beállításokat használja.
+- A téma adja a hátteret (szénszál, bőr, fémrács, éjszakai hegyek, koi tó, citromok…), a színeket, a kártyákat és az alsó sáv stílusát.
+- **Tárcsázó**: témás billentyűk – neonkeret, varrás, króm, fémrács vonalakkal, RAZR-ívek, tavirózsa-levél, citrom, pirula –, a klasszikus témákban a betűk a szám mellett.
+- **Hívás- és csörgésképernyő**: a téma háttere, gombformája és -színei (a névjegyenkénti egyedi megjelenés továbbra is elsőbbséget élvez).
+
 # FlowPhone 4.0-alpha5
 
 - **Szám megosztása**: a tárcsázón a beírt szám a bal alsó megosztás gombbal elküldhető (üzenet, e-mail, chat…); a névjegy adatlapján minden telefonszám mellett megosztás gomb.

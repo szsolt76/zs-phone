@@ -1,5 +1,6 @@
 package hu.zsphone.dialer
 
+import hu.zsphone.dialer.ui.themedBackground
 import hu.zsphone.dialer.ui.surfaceCard
 import hu.zsphone.dialer.ui.depthShadow
 import android.Manifest
@@ -153,11 +154,14 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val settings by SettingsStore.state.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
+            val sysDark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            // közös téma: a téma dönti el a sötét/világos módot (Pixel: a rendszer szerint)
+            val flowTheme = hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme)
+            val dark = flowTheme.spec?.let { sp -> if (sp.dynamic) sysDark else sp.dark } ?: sysDark
             LaunchedEffect(settings.highRefreshRate) { applyRefreshRate(settings.highRefreshRate) }
             // Állapotsor-ikonok színe a kényszerített témához igazodjon
             LaunchedEffect(dark) {
@@ -165,7 +169,7 @@ class MainActivity : ComponentActivity() {
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            ZsPhoneTheme(dark = dark, accent = settings.accent) {
+            ZsPhoneTheme(dark = dark, accent = settings.accent, flow = flowTheme) {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
                     hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
@@ -324,7 +328,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
     val lastDialed = calls.firstOrNull { it.type == CallLog.Calls.OUTGOING_TYPE }?.number
 
     CompositionLocalProvider(LocalContactNav provides contactNav) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().themedBackground()) {
     // ---- Fő felület (mindig komponálva marad, így a görgetési helyzet megmarad) ----
     Column(
         Modifier
@@ -363,11 +367,13 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
             "Engedélyezés",
         ) { CallNotifications.openFullScreenSettings(context) }
 
-        val floating = settings.navStyle == NavStyle.FLOATING || settings.navStyle == NavStyle.GLASS
+        // közös téma: az alsó sáv stílusát is a téma adja
+        val navStyle = hu.zsphone.dialer.ui.LocalThemeSpec.current?.let { sp -> runCatching { NavStyle.valueOf(sp.navStyle) }.getOrNull() } ?: settings.navStyle
+        val floating = navStyle == NavStyle.FLOATING || navStyle == NavStyle.GLASS
         val hazeState = remember { HazeState() }
         Box(Modifier.weight(1f)) {
         CompositionLocalProvider(
-            LocalNavOverlay provides if (floating) (if (settings.navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp,
+            LocalNavOverlay provides if (floating) (if (navStyle == NavStyle.GLASS) 88.dp else 76.dp) else 0.dp,
             LocalHazeState provides hazeState,
         ) {
         AnimatedContent(
@@ -398,12 +404,12 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
                 Box(Modifier.align(Alignment.BottomCenter)) {
                     // a sáv is megkapja a HazeState-et → a mögötte lévő tartalom valóban elmosódik
                     CompositionLocalProvider(LocalHazeState provides hazeState) {
-                        BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
+                        BottomTabs(tab, navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
                     }
                 }
             }
         }
-        if (!floating) BottomTabs(tab, settings.navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
+        if (!floating) BottomTabs(tab, navStyle, animate = settings.tabAnimation != TabAnimation.NONE, onSelect = { tab = it })
     }
 
     // ---- Beállítások: jobbról becsúszó réteg ----
@@ -486,7 +492,7 @@ private fun OverlayPage(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .themedBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
     ) { content() }

@@ -1,5 +1,6 @@
 package hu.zsphone.dialer
 
+import hu.zsphone.dialer.data.callStyle
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -107,8 +108,11 @@ class InCallActivity : ComponentActivity() {
                     }
                 }
                 val ownStyles by hu.zsphone.dialer.data.ContactCallStyles.state.collectAsStateWithLifecycle()
-                val callStyle = remember(ownStyles, callerId, callerNumber, settings.callStyle) {
-                    hu.zsphone.dialer.data.ContactCallStyles.forCall(callerId, callerNumber) ?: settings.callStyle
+                val callStyle = remember(ownStyles, callerId, callerNumber, settings.callStyle, settings.flowTheme) {
+                    // sorrend: névjegy saját stílusa → közös téma → saját (Beállítások) stílus
+                    hu.zsphone.dialer.data.ContactCallStyles.forCall(callerId, callerNumber)
+                        ?: hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).spec?.callStyle(settings.callStyle)
+                        ?: settings.callStyle
                 }
                 val blocked = settings.touchGuard && guarding && !ended
                 // védelem alatt a rendszersávok rejtve: az értesítősáv véletlen lehúzása sem nyitja meg
@@ -221,7 +225,9 @@ private fun TouchGuardOverlay(dim: Float) {
 @androidx.compose.runtime.Composable
 private fun InCallTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
     val settings by SettingsStore.state.collectAsStateWithLifecycle()
-    ZsPhoneTheme(dark = true, accent = settings.accent) {
+    // a hívásképernyő mindig sötét: csak a sötét közös témák színsémáját veszi át
+    val flow = hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).takeIf { it.spec?.dark == true } ?: hu.zsphone.dialer.ui.FlowTheme.CUSTOM
+    ZsPhoneTheme(dark = true, accent = settings.accent, flow = flow) {
         androidx.compose.runtime.CompositionLocalProvider(
             hu.zsphone.dialer.ui.LocalAvatarDefault provides
                 hu.zsphone.dialer.ui.AvatarDefault(settings.avatarStyle, settings.customAvatarPath),

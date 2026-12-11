@@ -1,5 +1,6 @@
 package hu.zsphone.dialer
 
+import hu.zsphone.dialer.ui.themedBackground
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,23 +42,26 @@ class ContactCallStyleActivity : ComponentActivity() {
 
         setContent {
             val settings by SettingsStore.state.collectAsStateWithLifecycle()
-            val dark = when (settings.themeMode) {
+            val sysDark = when (settings.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            // közös téma: a téma dönti el a sötét/világos módot (Pixel: a rendszer szerint)
+            val flowTheme = hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme)
+            val dark = flowTheme.spec?.let { sp -> if (sp.dynamic) sysDark else sp.dark } ?: sysDark
             val details by produceState<ContactDetails?>(null, contactId) {
                 value = withContext(Dispatchers.IO) { runCatching { ContactEditor.load(this@ContactCallStyleActivity, contactId) }.getOrNull() }
                 if (value == null) finish()
             }
-            ZsPhoneTheme(dark = dark, accent = settings.accent) {
+            ZsPhoneTheme(dark = dark, accent = settings.accent, flow = flowTheme) {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
                     hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
                     hu.zsphone.dialer.ui.LocalIconShape provides settings.iconShape,
                     hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
                 ) {
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+                    Box(Modifier.fillMaxSize().themedBackground())
                     details?.let { d ->
                         ContactCallStyleDialog(
                             contactId = contactId,

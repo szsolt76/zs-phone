@@ -1,5 +1,12 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import hu.zsphone.dialer.ui.digitStyle
+import hu.zsphone.dialer.ui.razrLines
+import hu.zsphone.dialer.ui.meshPanel
+import hu.zsphone.dialer.ui.keyDecoration
+import hu.zsphone.dialer.ui.KeyDeco
+import hu.zsphone.dialer.ui.themedBackground
 import androidx.compose.material.icons.outlined.Share
 import hu.zsphone.dialer.ui.raised
 import hu.zsphone.dialer.ui.convexIfDepth
@@ -104,7 +111,7 @@ fun KeypadScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .themedBackground()
     ) {
         // ---- szám kijelző + javaslat ----
         Column(
@@ -200,12 +207,13 @@ fun KeypadScreen(
             ShareButton(visible = number.isNotEmpty()) {
                 CallActions.shareNumber(context, number, matches.firstOrNull()?.takeIf { matchKey(it.second) == matchKey(number) }?.first?.name)
             }
+            val callColor = hu.zsphone.dialer.ui.LocalThemeSpec.current?.answer ?: OneUi.CallGreen
             Box(
                 Modifier
                     .size(72.dp)
-                    .raised(36.dp, OneUi.CallGreen, blur = 14.dp, offsetY = 6.dp)
+                    .raised(36.dp, callColor, blur = 14.dp, offsetY = 6.dp)
                     .clip(CircleShape)
-                    .background(OneUi.CallGreen)
+                    .background(callColor)
                     .convexIfDepth(3f)
                     .then(if (glass) Modifier.glassRim(CircleShape) else Modifier)
                     .clickable {
@@ -281,18 +289,29 @@ fun DialPad(
     glass: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
-    Column(modifier) {
-        KEYS.chunked(3).forEach { row ->
+    // közös téma: díszített billentyűk (neon, varrás, króm, rács, levél, citrom, pirula, RAZR-ív)
+    val cs = MaterialTheme.colorScheme
+    val spec = hu.zsphone.dialer.ui.LocalThemeSpec.current?.takeIf { !glass }?.let { sp ->
+        // Pixel: a gombok a Material You (háttérkép) színeit veszik fel
+        if (sp.dynamic) sp.copy(keyFill = cs.secondaryContainer.copy(alpha = 0.55f), keyText = cs.onSurface, keyLetters = cs.onSurfaceVariant) else sp
+    }
+    Column(
+        modifier
+            .then(if (spec?.meshPad == true) Modifier.clip(RoundedCornerShape(18.dp)).then(Modifier.meshPanel(spec)).padding(vertical = 4.dp) else Modifier)
+            .then(if (spec?.keyDeco == KeyDeco.RAZR) Modifier.razrLines(spec) else Modifier)
+    ) {
+        KEYS.chunked(3).forEachIndexed { rowIdx, row ->
             Row(Modifier.fillMaxWidth()) {
-                row.forEach { (digit, letters) ->
+                row.forEachIndexed { colIdx, (digit, letters) ->
                     val ch = digit[0]
                     // Üveg módban kerek üveggombok (Liquid Glass), egyébként lapos One UI billentyűk
-                    val depth3d = LocalDepth.current && !glass
-                    Box(Modifier.weight(1f).height(if (glass || depth3d) 82.dp else 72.dp), contentAlignment = Alignment.Center) {
+                    val depth3d = LocalDepth.current && !glass && spec == null
+                    Box(Modifier.weight(1f).height(if (glass || depth3d) 82.dp else if (spec != null) 76.dp else 72.dp), contentAlignment = Alignment.Center) {
                     Column(
                         Modifier
                             .then(
-                                if (glass) Modifier.size(74.dp).glass(CircleShape, blur = false)
+                                if (spec != null) Modifier.fillMaxSize().keyDecoration(spec, rowIdx, colIdx).clip(RoundedCornerShape(16.dp))
+                                else if (glass) Modifier.size(74.dp).glass(CircleShape, blur = false)
                                 // 3D: kerek, lebegő, domború billentyűk
                                 else if (depth3d) Modifier.size(72.dp).raised(36.dp, blur = 12.dp, offsetY = 5.dp)
                                     .clip(CircleShape).background(MaterialTheme.colorScheme.surface).convexIfDepth(1.5f)
@@ -313,6 +332,23 @@ fun DialPad(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
+                        if (spec != null && spec.lettersSide) {
+                            // RAZR-/klasszikus elrendezés: a betűk a szám mellett (a jobb oszlopban balra)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (colIdx == 2 && letters.isNotEmpty()) {
+                                    Text(letters, fontSize = 11.sp, color = spec.keyLetters, fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(end = 4.dp, bottom = 10.dp))
+                                }
+                                Text(digit, style = spec.digitStyle(if (ch == '*' || ch == '#') 28 else 32))
+                                if (colIdx != 2 && letters.isNotEmpty()) {
+                                    Text(letters, fontSize = 11.sp, color = spec.keyLetters, fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+                                }
+                            }
+                        } else if (spec != null) {
+                            Text(digit, style = spec.digitStyle(if (ch == '*' || ch == '#') 28 else 30))
+                            Text(letters.ifEmpty { " " }, fontSize = 10.sp, letterSpacing = 1.sp, color = spec.keyLetters)
+                        } else {
                         Text(
                             digit,
                             fontSize = if (ch == '*' || ch == '#') 30.sp else 32.sp,
@@ -325,6 +361,7 @@ fun DialPad(
                             letterSpacing = 1.sp,
                             color = letterColor,
                         )
+                        }
                     }
                     }
                 }

@@ -1,5 +1,6 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.themedBackground
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.outlined.Shield
 import hu.zsphone.dialer.ui.searchField3d
@@ -149,7 +150,7 @@ fun RecentsScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .themedBackground(),
         contentPadding = PaddingValues(bottom = 24.dp + LocalNavOverlay.current),
     ) {
         item { LargeTitle("Előzmények") }
