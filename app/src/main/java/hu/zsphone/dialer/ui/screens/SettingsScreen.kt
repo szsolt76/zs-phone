@@ -139,12 +139,12 @@ fun SettingsScreen(
     var pageName by rememberSaveable { mutableStateOf(initialPage) }
     val page = Page.valueOf(pageName)
     val shortcuts by QuickShortcuts.state.collectAsState()
-    BackHandler(enabled = page != Page.MAIN) { pageName = Page.MAIN.name }
+    BackHandler(enabled = page != Page.MAIN) { pageName = (if (page == Page.FLOW_THEMES) Page.APPEARANCE else Page.MAIN).name }
 
     AnimatedContent(
         targetState = page,
         transitionSpec = {
-            val forward = targetState != Page.MAIN
+            val forward = targetState != Page.MAIN && !(initialState == Page.FLOW_THEMES && targetState == Page.APPEARANCE)
             val dir = if (forward) 1 else -1
             (slideInHorizontally(tween(260)) { it * dir / 4 } + fadeIn(tween(260))) togetherWith
                 (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(160)))
@@ -153,7 +153,7 @@ fun SettingsScreen(
     ) { p ->
         PageScaffold(
             title = p.title,
-            onBack = { if (p == Page.MAIN) onBack() else pageName = Page.MAIN.name },
+            onBack = { if (p == Page.MAIN) onBack() else pageName = (if (p == Page.FLOW_THEMES) Page.APPEARANCE else Page.MAIN).name },
         ) {
             when (p) {
                 Page.MAIN -> {
@@ -178,7 +178,7 @@ fun SettingsScreen(
                     item {
                         Group {
                             NavRow(Icons.Filled.Palette, Purple, "Megjelenés",
-                                "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
+                                (hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "" else "${t.label} · " }) + "${THEME_LABELS[settings.themeMode.ordinal]} téma · ${settings.accent.label} · ${NAV_LABELS[settings.navStyle.ordinal]}") {
                                 pageName = Page.APPEARANCE.name
                             }
                             Divider()
@@ -196,11 +196,6 @@ fun SettingsScreen(
                             NavRow(Icons.Filled.Shield, Color(0xFFE24040), "Spam és tiltás",
                                 if (!settings.spamFilter) "Kikapcsolva" else SPAM_ACTION_SHORT[settings.spamAction.ordinal]) {
                                 pageName = Page.SPAM.name
-                            }
-                            Divider()
-                            NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
-                                hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
-                                pageName = Page.FLOW_THEMES.name
                             }
                             Divider()
                             NavRow(Icons.Filled.PhoneInTalk, Color(0xFF00A6B4), "Hívásképernyő", "Háttér, profilkép, gombok") {
@@ -253,7 +248,15 @@ fun SettingsScreen(
                 }
 
                 Page.APPEARANCE -> {
-                    section("Téma")
+                    item {
+                        Group {
+                            NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
+                                hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
+                                pageName = Page.FLOW_THEMES.name
+                            }
+                        }
+                    }
+                    section("Világos vagy sötét")
                     item {
                         Group(padding = PaddingValues(14.dp)) {
                             ThemePicker(settings.themeMode) { m -> onChange { it.copy(themeMode = m) } }

@@ -368,7 +368,18 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
         ) { CallNotifications.openFullScreenSettings(context) }
 
         // közös téma: az alsó sáv stílusát is a téma adja
-        val navStyle = hu.zsphone.dialer.ui.LocalThemeSpec.current?.let { sp -> runCatching { NavStyle.valueOf(sp.navStyle) }.getOrNull() } ?: settings.navStyle
+        // A téma a sáv formáját adja; a sima sávos témáknál a tartalom (szöveg / ikonok / ikon + szöveg)
+        // a felhasználó beállítását követi. A lebegő és az üveg témák megtartják a saját formájukat.
+        val navStyle = hu.zsphone.dialer.ui.LocalThemeSpec.current?.let { sp ->
+            val t = runCatching { NavStyle.valueOf(sp.navStyle) }.getOrNull()
+            val own = settings.navStyle
+            when {
+                t == null -> own
+                t == NavStyle.GLASS || t == NavStyle.FLOATING -> t
+                own == NavStyle.GLASS || own == NavStyle.FLOATING -> t
+                else -> own
+            }
+        } ?: settings.navStyle
         val floating = navStyle == NavStyle.FLOATING || navStyle == NavStyle.GLASS
         val hazeState = remember { HazeState() }
         Box(Modifier.weight(1f)) {

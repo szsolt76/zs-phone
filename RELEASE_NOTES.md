@@ -1,3 +1,8 @@
+# FlowPhone 4.0-beta4
+
+- **Ikonok az alsó sávban témával is**: a sima sávos témák (Penge, Titán, Karbon neon, Varrott bőr, Króm, Fémrács, Smaragd, Kék vonal, Koi Garden) az „Alsó navigáció” beállítás szerint szöveget, ikonokat vagy ikont és szöveget mutatnak; a kijelölt fül a téma kiemelőszínét kapja. A lebegő és üveg sávos témák (Éjszakai hegyek, Pasztell, Amalfi Limone) megtartják a formájukat.
+- **A Témák a Megjelenés alá került** (a Megjelenés oldal tetején); a Megjelenés sora mutatja az aktív témát.
+
 # FlowPhone 4.0-beta3
 
 - **Témás hívás- és csörgésképernyő**: a gombok a téma formáját veszik fel (neonkeret, varrás, króm, levél, citrom, pirula; a Titán és a Fémrács fémrács-panelen, a Penge RAZR-ívek között), a fogadó/elutasító/bontó gomb levél vagy citrom alakú, a neon témákban fénylő; a Pengében széles „Hívás vége” gomb.
