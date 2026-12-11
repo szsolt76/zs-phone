@@ -99,7 +99,7 @@ private enum class Page(val title: String) {
     CONTACTS("Névjegyek és kedvencek"),
     CALLS("Hívások"),
     SPAM("Spam és tiltás"),
-    CALL_THEMES("Témák"),
+    CALL_THEMES("Hívás- és csörgésképernyő"),
     CALL_SCREEN("Hívásképernyő"),
     RING_SCREEN("Csörgésképernyő"),
     SHORTCUTS("Gyorsfunkciók az ikonon"),
@@ -160,15 +160,6 @@ fun SettingsScreen(
                     item {
                         AppHeader(versionName, isDefaultDialer) { pageName = Page.ABOUT.name }
                     }
-                    // közös téma (mindhárom appra)
-                    item {
-                        Group {
-                            NavRow(Icons.Filled.Style, Color(0xFF7E57C2), "Témák",
-                                hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
-                                pageName = Page.FLOW_THEMES.name
-                            }
-                        }
-                    }
                     if (!isDefaultDialer || !fullScreenAllowed) {
                         item {
                             Group {
@@ -208,8 +199,8 @@ fun SettingsScreen(
                             }
                             Divider()
                             NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Témák",
-                                hu.zsphone.dialer.data.CallThemes.all.firstOrNull { it.id == settings.callStyle.themeId }?.name ?: "Egyéni") {
-                                pageName = Page.CALL_THEMES.name
+                                hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme).let { t -> if (t == hu.zsphone.dialer.ui.FlowTheme.CUSTOM) "Egyedi – a saját beállításaid" else "${t.label} · mindhárom appra" }) {
+                                pageName = Page.FLOW_THEMES.name
                             }
                             Divider()
                             NavRow(Icons.Filled.PhoneInTalk, Color(0xFF00A6B4), "Hívásképernyő", "Háttér, profilkép, gombok") {
@@ -248,6 +239,13 @@ fun SettingsScreen(
                             hu.zsphone.dialer.ui.ThemeGridRow(row, hu.zsphone.dialer.ui.FlowTheme.of(settings.flowTheme)) { t ->
                                 onChange { it.copy(flowTheme = t.name) }
                                 hu.zsphone.dialer.ui.ThemeSync.broadcast(ctx, t)
+                            }
+                        }
+                    }
+                    item {
+                        Group {
+                            NavRow(Icons.Filled.Wallpaper, Color(0xFFE86F00), "Hívás- és csörgésképernyő", "Saját hívásképernyő-témák az „Egyedi” módhoz") {
+                                pageName = Page.CALL_THEMES.name
                             }
                         }
                     }

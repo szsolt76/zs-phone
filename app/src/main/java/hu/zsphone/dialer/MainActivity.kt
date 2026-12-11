@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
             ZsPhoneTheme(dark = dark, accent = settings.accent, flow = flowTheme) {
                 CompositionLocalProvider(
                     LocalAvatarDefault provides AvatarDefault(settings.avatarStyle, settings.customAvatarPath),
-                    hu.zsphone.dialer.ui.LocalDepth provides settings.depth,
+                    hu.zsphone.dialer.ui.LocalDepth provides (settings.depth && flowTheme == hu.zsphone.dialer.ui.FlowTheme.CUSTOM),
                     hu.zsphone.dialer.ui.LocalIconShape provides settings.iconShape,
                     hu.zsphone.dialer.ui.LocalGlassBlur provides settings.glassBlur / 100f,
                 ) {
@@ -345,7 +345,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
                 hu.zsphone.dialer.ui.FlowMenu(
                     expanded = menuOpen,
                     onDismissRequest = { menuOpen = false },
-                    glass = settings.navStyle == NavStyle.GLASS || settings.glassButtons,
+                    glass = settings.navStyle == NavStyle.GLASS || (settings.glassButtons && settings.flowTheme == "CUSTOM"),
                 ) {
                     hu.zsphone.dialer.ui.FlowMenuItem("Beállítások") {
                         menuOpen = false
@@ -383,7 +383,7 @@ private fun PhoneApp(dialNumber: String, refreshTick: Int, openRecentsTick: Int 
             modifier = Modifier.fillMaxSize().hazeSource(hazeState),
         ) { t ->
             when (t) {
-                0 -> KeypadScreen(contacts, dialNumber, lastDialed, settings.keypadTone, settings.keypadHaptic, settings.glassButtons)
+                0 -> KeypadScreen(contacts, dialNumber, lastDialed, settings.keypadTone, settings.keypadHaptic, settings.glassButtons && settings.flowTheme == "CUSTOM")
                 1 -> RecentsScreen(calls, onChanged = { permTick++ }, swipeEnabled = settings.swipeActions, contacts = contacts)
                 else -> ContactsScreen(
                     contacts,

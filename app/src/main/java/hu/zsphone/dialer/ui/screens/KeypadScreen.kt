@@ -190,7 +190,8 @@ fun KeypadScreen(
                     else -> number += ch
                 }
             },
-            modifier = Modifier.padding(horizontal = 28.dp),
+            // fémrácsos témáknál a panel kitölti a teljes szélességet
+            modifier = Modifier.padding(horizontal = if (!glass && hu.zsphone.dialer.ui.LocalThemeSpec.current?.meshPad == true) 0.dp else 28.dp),
             haptics = keypadHaptic,
             glass = glass,
         )
@@ -297,7 +298,7 @@ fun DialPad(
     }
     Column(
         modifier
-            .then(if (spec?.meshPad == true) Modifier.clip(RoundedCornerShape(18.dp)).then(Modifier.meshPanel(spec)).padding(vertical = 4.dp) else Modifier)
+            .then(if (spec?.meshPad == true) Modifier.meshPanel(spec).padding(horizontal = 24.dp, vertical = 6.dp) else Modifier)
             .then(if (spec?.keyDeco == KeyDeco.RAZR) Modifier.razrLines(spec) else Modifier)
     ) {
         KEYS.chunked(3).forEachIndexed { rowIdx, row ->
