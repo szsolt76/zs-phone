@@ -25,6 +25,8 @@ fun ThemeSpec.callStyle(base: CallStyle): CallStyle {
         ring = look(base.ring),
         actionShape = runCatching { ActionShape.valueOf(actionShape) }.getOrDefault(ActionShape.CIRCLE),
         actionLook = runCatching { ActionLook.valueOf(actionLook) }.getOrDefault(ActionLook.SOLID),
+        // pirula alakú gomb mellé felirat is („Hívás vége”)
+        actionLabel = if (actionShape == "PILL") ActionLabel.ICON_TEXT else base.actionLabel,
         answerColor = answer.argb(),
         endColor = end.argb(),
         themeId = null,

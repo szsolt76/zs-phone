@@ -1,3 +1,9 @@
+# FlowPhone 4.0-beta3
+
+- **Témás hívás- és csörgésképernyő**: a gombok a téma formáját veszik fel (neonkeret, varrás, króm, levél, citrom, pirula; a Titán és a Fémrács fémrács-panelen, a Penge RAZR-ívek között), a fogadó/elutasító/bontó gomb levél vagy citrom alakú, a neon témákban fénylő; a Pengében széles „Hívás vége” gomb.
+- **Lenyomás-animáció a tárcsázón** a téma szerint: neon felizzás, fényfolt, benyomódás, rugózó levél/citrom, kivilágosodó pirula.
+- **Témás kedvencek és gyorsmenü**: a kedvencek cellái és a lenyíló gyorsmenü a téma díszítését és színeit kapják.
+
 # FlowPhone 4.0-beta2
 
 - **Témák javítása**: a téma mostantól felülírja az üveggombokat és a 3D megjelenést, így a tárcsázón a téma saját billentyűi (fémrács, neon, króm, varrás, RAZR-ívek…) jelennek meg; a fémrácsos témákban a számlap a teljes szélességet kitölti.

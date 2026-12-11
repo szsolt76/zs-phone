@@ -1,5 +1,12 @@
 package hu.zsphone.dialer.ui.screens
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import hu.zsphone.dialer.ui.bouncyPress
+import hu.zsphone.dialer.ui.pressScale
+import hu.zsphone.dialer.ui.keyPressFx
 import androidx.compose.foundation.shape.RoundedCornerShape
 import hu.zsphone.dialer.ui.digitStyle
 import hu.zsphone.dialer.ui.razrLines
@@ -308,10 +315,20 @@ fun DialPad(
                     // Üveg módban kerek üveggombok (Liquid Glass), egyébként lapos One UI billentyűk
                     val depth3d = LocalDepth.current && !glass && spec == null
                     Box(Modifier.weight(1f).height(if (glass || depth3d) 82.dp else if (spec != null) 76.dp else 72.dp), contentAlignment = Alignment.Center) {
+                    // lenyomás-animáció a téma szerint (felizzás, fényfolt, benyomódás, rugózás)
+                    val src = remember { MutableInteractionSource() }
+                    val pressed by src.collectIsPressedAsState()
+                    val press by animateFloatAsState(
+                        if (pressed) 1f else 0f,
+                        if (spec?.bouncyPress == true) spring(dampingRatio = 0.42f, stiffness = 700f) else spring(stiffness = 1100f),
+                        label = "keyPress",
+                    )
                     Column(
                         Modifier
                             .then(
-                                if (spec != null) Modifier.fillMaxSize().keyDecoration(spec, rowIdx, colIdx).clip(RoundedCornerShape(16.dp))
+                                if (spec != null) Modifier.fillMaxSize()
+                                    .graphicsLayer { val sc = spec.pressScale(press); scaleX = sc; scaleY = sc }
+                                    .keyDecoration(spec, rowIdx, colIdx).keyPressFx(spec, press).clip(RoundedCornerShape(16.dp))
                                 else if (glass) Modifier.size(74.dp).glass(CircleShape, blur = false)
                                 // 3D: kerek, lebegő, domború billentyűk
                                 else if (depth3d) Modifier.size(72.dp).raised(36.dp, blur = 12.dp, offsetY = 5.dp)
@@ -319,8 +336,8 @@ fun DialPad(
                                 else Modifier.fillMaxSize().clip(OneUi.CardShape)
                             )
                             .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(bounded = true),
+                                interactionSource = src,
+                                indication = if (spec != null) null else ripple(bounded = true),
                                 onClick = {
                                     if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onKey(ch)

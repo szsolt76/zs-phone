@@ -1,5 +1,6 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.keyDecoration
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -83,8 +84,27 @@ fun CallActionFace(answer: Boolean, label: String, modifier: Modifier = Modifier
     val icon = if (answer) Icons.Filled.Call else Icons.Filled.CallEnd
     val showIcon = st.actionLabel != ActionLabel.TEXT
     val showText = st.actionLabel == ActionLabel.TEXT || (pill && st.actionLabel == ActionLabel.ICON_TEXT)
+    // közös téma: levél/citrom alakú gomb, illetve neon témáknál fénylő udvar
+    val tspec = hu.zsphone.dialer.ui.LocalThemeSpec.current
+    val organic = tspec != null && (tspec.keyDeco == hu.zsphone.dialer.ui.KeyDeco.LILY || tspec.keyDeco == hu.zsphone.dialer.ui.KeyDeco.LEMON)
+    if (organic) {
+        val t = tspec!!.copy(keyFill = color, keyLine = Color.White.copy(alpha = 0.5f))
+        Box(modifier.size(size * 1.1f).keyDecoration(t, 0, 0), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = Color.White, modifier = Modifier.size(size * 0.4f))
+        }
+        return
+    }
+    val glow = tspec != null && (tspec.glowText || tspec.keyDeco == hu.zsphone.dialer.ui.KeyDeco.NEON_BOX)
     Row(
         modifier
+            .then(if (glow) Modifier.drawBehind {
+                for (k in 3 downTo 1) {
+                    val g = k * 6.dp.toPx()
+                    drawRoundRect(color.copy(alpha = 0.10f), topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
+                        size = androidx.compose.ui.geometry.Size(this.size.width + 2 * g, this.size.height + 2 * g),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius((this.size.height / 2) + g))
+                }
+            } else Modifier)
             .size(w, h)
             .then(if (depth) Modifier.depthShadow(h / 2, blur = 14.dp, offsetY = 6.dp, inset = 4.dp, tint = color) else Modifier)
             .clip(shape)

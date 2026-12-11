@@ -1,5 +1,9 @@
 package hu.zsphone.dialer.ui.screens
 
+import hu.zsphone.dialer.ui.digitStyle
+import hu.zsphone.dialer.ui.keyDecoration
+import hu.zsphone.dialer.ui.razrLines
+import hu.zsphone.dialer.ui.meshPanel
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -360,11 +364,20 @@ private fun InCallContent(
 
                     // A gombsor a szerkesztőben beállított sorrendben és oszlopszámmal
                     val cols = style.columns.coerceIn(3, 4)
-                    Column(Modifier.padding(horizontal = if (cols == 4) 12.dp else 24.dp)) {
+                    // közös téma: fémrács-panel vagy RAZR-ívek a gombok mögött
+                    val tspec = hu.zsphone.dialer.ui.LocalThemeSpec.current?.takeIf { it.dark }
+                    val rowsN = (style.buttons.size + cols - 1) / cols
+                    Column(
+                        Modifier
+                            .then(if (tspec?.meshPad == true) Modifier.meshPanel(tspec).padding(vertical = 8.dp) else Modifier)
+                            .then(if (tspec?.keyDeco == hu.zsphone.dialer.ui.KeyDeco.RAZR) Modifier.razrLines(tspec, rowsN) else Modifier)
+                            .padding(horizontal = if (cols == 4) 12.dp else 24.dp)
+                    ) {
                         style.buttons.chunked(cols).forEachIndexed { rowIndex, row ->
-                            if (rowIndex > 0) Spacer(Modifier.height(16.dp))
+                            if (rowIndex > 0) Spacer(Modifier.height(if (tspec != null) 4.dp else 16.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                row.forEach { b ->
+                                row.forEachIndexed { colIndex, b ->
+                                    androidx.compose.runtime.CompositionLocalProvider(LocalButtonCell provides (rowIndex to colIndex)) {
                                     when (b) {
                                         CallButton.SPEAKER -> ControlButton(Icons.AutoMirrored.Filled.VolumeUp, b.label, speakerOn, cols = cols) { onSpeaker(!speakerOn) }
                                         CallButton.MUTE -> ControlButton(Icons.Filled.MicOff, b.label, muted, cols = cols) { onMute(!muted) }
@@ -378,6 +391,7 @@ private fun InCallContent(
                                         CallButton.CONTACT -> ControlButton(Icons.Filled.AccountCircle, b.label, false, enabled = ui.number.isNotBlank(), cols = cols) {
                                             openContactForNumber(context, ui.number)
                                         }
+                                    }
                                     }
                                 }
                                 // a hiányos utolsó sor ugyanakkora rácsban maradjon
@@ -415,6 +429,11 @@ private fun ControlButton(
 ) {
     val alpha = if (enabled) 1f else 0.35f
     val glass = LocalInCallGlass.current
+    val tspec = hu.zsphone.dialer.ui.LocalThemeSpec.current?.takeIf { it.dark }
+    if (tspec != null) {
+        ThemedControlButton(tspec, icon, label, active, alpha, cols, enabled, onClick)
+        return
+    }
     Column(
         Modifier
             .size(width = if (cols == 4) 80.dp else 96.dp, height = 96.dp)
@@ -444,6 +463,56 @@ private fun ControlButton(
         }
         Spacer(Modifier.height(6.dp))
         Text(label, color = Color.White.copy(alpha = 0.85f * alpha), fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+/** A gomb helye a rácsban (sor, oszlop) – a témás elválasztóvonalakhoz. */
+private val LocalButtonCell = androidx.compose.runtime.compositionLocalOf { 0 to 0 }
+
+/**
+ * Hívásképernyő-gomb a közös téma szerint: neonkeret, varrás, króm, levél, citrom, pirula
+ * vagy (rácsos/RAZR témáknál) csak ikon a vonalak között.
+ */
+@Composable
+private fun ThemedControlButton(
+    spec: hu.zsphone.dialer.ui.ThemeSpec,
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    alpha: Float,
+    cols: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val (row, col) = LocalButtonCell.current
+    val deco = spec.keyDeco
+    val lines = deco == hu.zsphone.dialer.ui.KeyDeco.GRID_LINES
+    val shaped = deco != hu.zsphone.dialer.ui.KeyDeco.NONE && deco != hu.zsphone.dialer.ui.KeyDeco.RAZR && !lines
+    Column(
+        Modifier
+            .size(width = if (cols == 4) 80.dp else 104.dp, height = 104.dp)
+            .then(if (lines) Modifier.keyDecoration(spec, row, col) else Modifier)
+            .clip(OneUi.CardShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .size(62.dp)
+                .then(if (shaped) Modifier.keyDecoration(spec, 0, 0) else Modifier)
+                .then(if (active) Modifier.border(2.dp, spec.accent, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            val tint = when {
+                active -> spec.accent
+                shaped && spec.keyFill.alpha > 0.5f -> spec.keyText
+                else -> spec.keyText
+            }
+            Icon(icon, label, tint = tint.copy(alpha = alpha), modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = spec.digitStyle(12).copy(fontWeight = FontWeight.Normal, color = spec.text.copy(alpha = 0.9f * alpha)), maxLines = 1)
     }
 }
 
